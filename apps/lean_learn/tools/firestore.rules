@@ -1,0 +1,71 @@
+rules_version = '2';
+
+// Security rules for Lean Learn's accounts (see sync.js).
+// Paste into the Firebase console: Firestore Database → Rules → Publish.
+//
+// students/{uid}: one document per learner: { v: 1, name, progress, cls? }.
+//   progress is the merged progress record as a JSON string; cls is the code
+//   of the class the learner joined, if any.
+//   The learner may read, create, replace and delete only their own document,
+//   and may only set cls to the code of a class that exists. A teacher may
+//   read every document (the Class view asks only for its own classes).
+// teachers/{uid}: one document per teacher account (any content, e.g.
+//   { name }), created by hand in the console; the app only checks its own.
+// classes/{code}: { teacher: uid, name }, created by a teacher in the app.
+//   Anyone may look a code up (to join it), nobody may list them all, and a
+//   teacher may list and delete only their own.
+// Everything else is closed.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+    function isTeacher() {
+      return signedIn() && exists(/databases/$(database)/documents/teachers/$(request.auth.uid));
+    }
+    function validCode(code) {
+      return code is string && code.matches('^[A-Z0-9]{4,12}$');
+    }
+    // No class, the same class as before (even if it was deleted since), or
+    // an existing class.
+    function validClass() {
+      return !('cls' in request.resource.data)
+        || (resource != null && resource.data.get('cls', '') == request.resource.data.cls)
+        || (validCode(request.resource.data.cls)
+            && exists(/databases/$(database)/documents/classes/$(request.resource.data.cls)));
+    }
+    function validStudent() {
+      return request.resource.data.keys().hasAll(['v', 'name', 'progress'])
+        && request.resource.data.keys().hasOnly(['v', 'name', 'progress', 'cls'])
+        && request.resource.data.v is int
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 60
+        && request.resource.data.progress is string
+        && request.resource.data.progress.size() <= 200000
+        && validClass();
+    }
+
+    match /students/{uid} {
+      allow get: if signedIn() && (request.auth.uid == uid || isTeacher());
+      allow list: if isTeacher();
+      allow create, update: if signedIn() && request.auth.uid == uid && validStudent();
+      allow delete: if signedIn() && request.auth.uid == uid;
+    }
+
+    match /teachers/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+    }
+
+    match /classes/{code} {
+      allow get: if true;
+      allow list: if signedIn() && resource.data.teacher == request.auth.uid;
+      allow create: if isTeacher()
+        && validCode(code)
+        && request.resource.data.keys().hasOnly(['teacher', 'name'])
+        && request.resource.data.teacher == request.auth.uid
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 60;
+      allow delete: if signedIn() && resource.data.teacher == request.auth.uid;
+    }
+  }
+}

@@ -35,3 +35,6 @@ exclude:
   - drum/package-lock.json
   - drum/tests/
   - drum/tools/
+  # Lean Learn (apps/lean_learn) ships as-is; only its dev notes and tools stay out.
+  - apps/lean_learn/README.md
+  - apps/lean_learn/tools/

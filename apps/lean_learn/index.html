@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <!-- resizes-content: on Android the on-screen keyboard shrinks the page, so
+         the Check button of a typing exercise stays above it. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+    <title>Lean Learn · Umberto Zerbinati</title>
+    <meta
+      name="description"
+      content="Learn Lean 4 and Mathlib three minutes at a time: bite-sized lessons on tactics, quantifiers, induction and analysis, made for your phone."
+    />
+
+    <!-- Served from a subdirectory of www.uzerbinati.eu (Jekyll copies this folder
+         verbatim), so every asset path below is relative. Only the canonical is absolute. -->
+    <link rel="canonical" href="https://www.uzerbinati.eu/apps/lean_learn/" />
+    <meta name="author" content="Umberto Zerbinati" />
+
+    <!-- Installable app: Android reads the manifest, iOS reads the apple-* tags. -->
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Lean Learn" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Umberto Zerbinati" />
+    <meta property="og:title" content="Lean Learn" />
+    <meta property="og:description" content="Learn Lean 4 and Mathlib three minutes at a time, on your phone." />
+    <meta property="og:url" content="https://www.uzerbinati.eu/apps/lean_learn/" />
+    <meta property="og:image" content="https://www.uzerbinati.eu/apps/lean_learn/icons/icon-512.png" />
+    <meta name="twitter:card" content="summary" />
+
+    <link rel="stylesheet" href="app.css" />
+
+    <!-- Course content first (each unit registers itself), then accounts and sync,
+         then the app. `defer` keeps this order and lets the HTML paint before any
+         of it runs. -->
+    <script defer src="course/course.js"></script>
+    <script defer src="course/u1.js"></script>
+    <script defer src="course/u2.js"></script>
+    <script defer src="course/u3.js"></script>
+    <script defer src="course/u4.js"></script>
+    <script defer src="course/u5.js"></script>
+    <script defer src="course/u6.js"></script>
+    <script defer src="course/u7.js"></script>
+    <script defer src="course/u8.js"></script>
+    <script defer src="sync.js"></script>
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar" id="topbar">
+        <a class="home-link" href="../../" title="uzerbinati.eu" aria-label="Back to uzerbinati.eu">^</a>
+        <span class="brand">lean<span class="brand-turnstile">⊢</span>learn</span>
+        <span class="stats" id="stats"></span>
+      </header>
+
+      <main id="view" tabindex="-1">
+        <noscript>
+          <div class="box">
+            <h1>Lean Learn</h1>
+            <p>This app needs JavaScript. Everything runs on your device; nothing is sent anywhere.</p>
+          </div>
+        </noscript>
+      </main>
+
+      <nav class="tabbar" id="tabbar" aria-label="Sections">
+        <a href="#/learn" data-tab="learn">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="5" r="2.6" /><circle cx="16" cy="12" r="2.6" /><circle cx="8" cy="19" r="2.6" /><path d="M9 6.5l5 4M14 13.8l-4 3.6" /></svg>
+          <span>Learn</span>
+        </a>
+        <a href="#/practice" data-tab="practice">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9" /><path d="M20 4v4.5h-4.5" /></svg>
+          <span>Practice</span>
+        </a>
+        <a href="#/ref" data-tab="ref">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z" /><path d="M5 17a3 3 0 0 1 3-3h11" /></svg>
+          <span>Reference</span>
+        </a>
+        <a href="#/me" data-tab="me">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c1-4.5 4-6.5 8-6.5s7 2 8 6.5" /></svg>
+          <span>Me</span>
+        </a>
+      </nav>
+    </div>
+
+    <div id="sheet-root"></div>
+    <div id="toast" role="status" aria-live="polite"></div>
+    <div id="sr-live" class="sr-only" aria-live="assertive"></div>
+  </body>
+</html>
