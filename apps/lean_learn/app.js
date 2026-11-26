@@ -24,7 +24,7 @@
     return;
   }
 
-  const VERSION = '1.1.0';
+  const VERSION = '1.2.0';
   const STORE_KEY = 'leanlearn.v1';
   const HEARTS = 5;
   const REVIEW_SIZE = 10;

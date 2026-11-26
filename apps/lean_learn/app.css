@@ -1404,6 +1404,9 @@ p {
 }
 .cheat .name {
   font-weight: 800;
+  /* Mathlib names such as tendsto_one_div_add_atTop_nhds_zero_nat have no break
+     points; let them wrap rather than push the page sideways on a narrow phone. */
+  overflow-wrap: anywhere;
 }
 .cheat .use {
   display: block;

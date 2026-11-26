@@ -32,7 +32,7 @@ a gamified language app and the look of uzerbinati.eu. Served at
 | `app.js` | The app: path, lesson runner, six exercise types, XP/streak, practice, reference, profile, account pages, class view |
 | `sync.js` | Accounts and sync: the progress merge, and Firebase over REST (no SDK) |
 | `course/course.js` | Tiny registry; each unit file calls `LeanCourse.unit({...})` |
-| `course/u1.js` … `u8.js` | The course, one unit per file |
+| `course/u1.js` … `u10.js` | The course, one unit per file |
 | `sw.js` | Offline cache (stale-while-revalidate) |
 | `manifest.webmanifest`, `icons/` | Home-screen install |
 | `tools/validate.mjs` | Schema/phone-fit checker for the course |
@@ -202,7 +202,7 @@ Item types (every item has `id: 'u4l1-07'` and `type`):
 - `lean` is a complete snippet (no `import`) that compiles with the marked
   answer; use `#guard` to pin down `#eval` results.
 
-To add a unit: create `course/u9.js`, then add its `<script>` tag to
+To add a unit: create `course/u11.js`, then add its `<script>` tag to
 `index.html` and its path to `OPTIONAL` in `sw.js`.
 
 ## Deploying

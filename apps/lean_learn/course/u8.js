@@ -184,11 +184,11 @@ example (x : ℝ) : 0 ≤ |x - 1| := by
           type: 'learn',
           title: 'Let Lean search',
           text: 'When you cannot guess a name, write `exact?` where the proof should go. Lean searches the library for a lemma that closes the goal, using your hypotheses, and answers **Try this** with an `exact …` line. Click (or tap) it and the suggestion replaces `exact?`.\n\nIf nothing closes the goal, `exact?` fails with "could not close the goal". Then try `apply?`: it also lists lemmas that only make progress, as `refine …` lines that leave new goals.',
-          code: `example (x : ℝ) (h : x < 1) :
-    x ≤ 1 := by
+          code: `example (x y : ℝ) (h : x < y) :
+    x ≤ y := by
   exact?`,
-          lean: `example (x : ℝ) (h : x < 1) :
-    x ≤ 1 := by
+          lean: `example (x y : ℝ) (h : x < y) :
+    x ≤ y := by
   exact?`,
         },
         {
