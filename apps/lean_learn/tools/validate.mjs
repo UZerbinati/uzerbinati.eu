@@ -262,6 +262,50 @@ export function validate(units, only) {
   return { errors, warnings };
 }
 
+/* The December calendar (course/december.js): one door per day, 1 to 31, each
+   with a title, a short text in the course markup and Lean code that fits a
+   phone. Its own small schema; see the comment at the top of that file. */
+export function loadDecember() {
+  const sandbox = { console };
+  sandbox.window = sandbox;
+  vm.createContext(sandbox);
+  const file = join(COURSE, 'december.js');
+  vm.runInContext(readFileSync(file, 'utf8'), sandbox, { filename: file });
+  return sandbox.LeanDecember?.doors;
+}
+const MAX_DOOR_TEXT = 330;
+// A door's code sits in a bottom sheet, a little narrower than a lesson.
+const MAX_DOOR_CODE = MAX_CODE - 1;
+export function validateDecember(doors) {
+  const errors = [];
+  const err = (where, msg) => errors.push(`${where}: ${msg}`);
+  if (!Array.isArray(doors) || doors.length !== 31) return { errors: [`december: expected 31 doors, found ${doors?.length ?? 'none'}`] };
+  doors.forEach((d, i) => {
+    const w = `december door ${i + 1}`;
+    if (d.n !== i + 1) err(w, `n is ${d.n}; doors must be numbered 1 to 31 in order`);
+    for (const f of ['title', 'text', 'code'])
+      if (typeof d[f] !== 'string' || !d[f].trim()) err(w, `missing ${f}`);
+    if ([...(d.title || '')].length > MAX_TITLE) err(w, `title is longer than ${MAX_TITLE} chars`);
+    if ([...(d.text || '')].length > MAX_DOOR_TEXT) err(w, `text is ${[...d.text].length} chars (max ${MAX_DOOR_TEXT})`);
+    if (((d.text || '').match(/`/g) || []).length % 2) err(w, 'text has an unbalanced backtick');
+    if (((d.text || '').match(/\*\*/g) || []).length % 2) err(w, 'text has an unbalanced **');
+    if (/<[a-z/]/i.test(d.text || '')) err(w, 'text contains raw HTML');
+    for (const f of ['code', 'lean']) {
+      if (d[f] == null) continue;
+      if (typeof d[f] !== 'string') {
+        err(w, `${f} must be a string`);
+        continue;
+      }
+      if (/\bsorry\b|\badmit\b|^\s*import\b/m.test(d[f])) err(w, `${f} contains sorry, admit or import`);
+      if (f === 'code')
+        codeLines(d[f]).forEach((line, k) => {
+          if ([...line].length > MAX_DOOR_CODE) err(w, `code line ${k + 1} is ${[...line].length} chars (max ${MAX_DOOR_CODE}): ${line}`);
+        });
+    }
+  });
+  return { errors };
+}
+
 // Run as a script.
 if (import.meta.url === `file://${process.argv[1]}`) {
   const only = process.argv[2];
@@ -273,6 +317,13 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     process.exit(1);
   }
   const { errors, warnings } = validate(units, only);
+  if (!only) {
+    try {
+      errors.push(...validateDecember(loadDecember()).errors);
+    } catch (e) {
+      errors.push(`december: could not load course/december.js: ${e.message}`);
+    }
+  }
   const scope = units.filter((u) => !only || u.id === only);
   const lessons = scope.reduce((n, u) => n + (u.lessons?.length || 0), 0);
   const items = scope.reduce((n, u) => n + (u.lessons || []).reduce((m, l) => m + (l.items?.length || 0), 0), 0);

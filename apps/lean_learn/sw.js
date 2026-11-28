@@ -29,6 +29,7 @@ const OPTIONAL = [
   'course/u8.js',
   'course/u9.js',
   'course/u10.js',
+  'course/december.js',
   'icons/icon.svg',
   'icons/icon-192.png',
   'icons/icon-512.png',

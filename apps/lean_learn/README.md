@@ -33,6 +33,7 @@ a gamified language app and the look of uzerbinati.eu. Served at
 | `sync.js` | Accounts and sync: the progress merge, and Firebase over REST (no SDK) |
 | `course/course.js` | Tiny registry; each unit file calls `LeanCourse.unit({...})` |
 | `course/u1.js` … `u10.js` | The course, one unit per file |
+| `course/december.js` | The December calendar: 31 doors, each a number fact with Lean |
 | `sw.js` | Offline cache (stale-while-revalidate) |
 | `manifest.webmanifest`, `icons/` | Home-screen install |
 | `tools/validate.mjs` | Schema/phone-fit checker for the course |
@@ -62,6 +63,29 @@ a gamified language app and the look of uzerbinati.eu. Served at
   leaving a lesson instead of dropping it.
 - Typed answers accept Lean's own backslash input (`\to`, `\and`, `\R`, …);
   the table is a subset of vscode-lean4's `abbreviations.json`.
+
+## The December calendar
+
+From 1 to 31 December (the device's local date) the app turns snowy, whatever
+the weather outside:
+snow drifts down behind the Learn path, the lesson circles get snow caps, and
+an ice crystal appears by the name. The Learn tab gets a card, and the crystal
+links from anywhere to **the December calendar** (`#/calendar`): 31 doors, one
+opening each day, each with the number of the day, a fact about it and a few
+lines of Lean (`course/december.js`, compiled by `tools/build-check.mjs` like
+the course). Missed doors stay openable; a dot on the crystal means today's
+door is still closed.
+
+It is secular on purpose, so that no student feels left out: snow, frost and
+numbers, counting down to the end of the year, with no Christmas imagery or
+vocabulary. Opening doors earns no XP, so it never keeps a streak alive by
+itself. Opened doors are remembered per browser (`leanlearn.december`), not
+synced. **Me → December calendar** (shown only in December) turns it all off,
+and reduced motion turns off the snow and the door animation.
+
+To preview it at any time of year, add `?december=N` (N from 1 to 31) to the
+address, e.g. `…/apps/lean_learn/?december=5`. A preview does not save the
+doors it opens.
 
 ## Accounts and the class view
 

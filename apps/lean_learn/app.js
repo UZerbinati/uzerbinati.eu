@@ -24,7 +24,7 @@
     return;
   }
 
-  const VERSION = '1.2.0';
+  const VERSION = '1.3.0';
   const STORE_KEY = 'leanlearn.v1';
   const HEARTS = 5;
   const REVIEW_SIZE = 10;
@@ -308,6 +308,7 @@
     right: () => tone([659.25, 987.77], 0.16),
     wrong: () => tone([196, 155.6], 0.2, 'triangle', 0.11, 0.06),
     done: () => tone([523.25, 659.25, 783.99, 1046.5], 0.24, 'sine', 0.1),
+    door: () => tone([783.99, 1174.66, 1567.98], 0.2, 'sine', 0.07, 0.05),
   };
   function buzz(p) {
     if (S.settings.haptics && navigator.vibrate)
@@ -414,7 +415,7 @@
     streak: { count: 0, last: null },
     lessons: {},
     items: {},
-    settings: { sound: true, haptics: true, theme: 'auto', unlockAll: false },
+    settings: { sound: true, haptics: true, theme: 'auto', unlockAll: false, december: true },
     name: '',
     nameAt: 0,
     cls: '', // the class joined (its code), its name, and when that changed
@@ -776,6 +777,8 @@
         ),
       );
     }
+    const dec = decemberCard();
+    if (dec) parts.push(dec);
 
     units.forEach((u) => {
       const own = nodes.filter((n) => n.unit === u);
@@ -943,6 +946,273 @@
     );
   }
 
+  /* ── December calendar ──
+     From 1 to 31 December the app turns snowy (snow behind the path, snow-capped
+     lessons) and the Learn tab gets a calendar: one door a day, each with the
+     number of the day, a fact about it and a few lines of Lean
+     (course/december.js). Secular on purpose: snow, frost and numbers, counting
+     down to the end of the year. Opening a door earns no XP, so it can never keep
+     a streak alive on its own. Me → Settings turns the whole thing off.
+
+     ?december=N (1–31) previews the calendar as on N December, at any time of
+     year; doors opened in a preview are not saved. */
+  const DOORS = Array.isArray(window.LeanDecember?.doors) ? window.LeanDecember.doors : [];
+  const DEC_PREVIEW = (() => {
+    const m = /[?&]december=(\d{1,2})(?:&|$)/.exec(location.search);
+    const n = m ? +m[1] : 0;
+    return n >= 1 && n <= 31 ? n : 0;
+  })();
+  // The day of December (1–31), or 0 in any other month.
+  function decDay() {
+    if (DEC_PREVIEW) return DEC_PREVIEW;
+    const d = new Date();
+    return d.getMonth() === 11 ? d.getDate() : 0;
+  }
+  const decOn = () => DOORS.length === 31 && decDay() > 0 && S.settings.december !== false;
+  const doorByN = (n) => DOORS.find((d) => d.n === n);
+
+  // The doors opened this year, by this browser. Cosmetic, so not synced.
+  // This tab also keeps its own copy, in case storage is blocked or full.
+  const DEC_KEY = 'leanlearn.december';
+  const previewOpened = new Set();
+  const sessionOpened = new Set();
+  function openedDoors() {
+    if (DEC_PREVIEW) return previewOpened;
+    const doors = new Set(sessionOpened);
+    try {
+      const o = JSON.parse(localStorage.getItem(DEC_KEY) || 'null');
+      const y = new Date().getFullYear();
+      if (isObj(o) && Array.isArray(o[y])) for (const n of o[y]) if (Number.isInteger(n) && n >= 1 && n <= 31) doors.add(n);
+    } catch {}
+    return doors;
+  }
+  function markOpened(n) {
+    if (DEC_PREVIEW) return void previewOpened.add(n);
+    sessionOpened.add(n);
+    const doors = openedDoors();
+    try {
+      localStorage.setItem(DEC_KEY, JSON.stringify({ [new Date().getFullYear()]: [...doors].sort((a, b) => a - b) }));
+    } catch {}
+  }
+
+  // A six-armed ice crystal, and a Koch snowflake (finite area, infinite edge).
+  const FLAKE = `<svg class="flake" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">${[0, 60, 120, 180, 240, 300]
+    .map((a) => `<path transform="rotate(${a} 12 12)" d="M12 12V2.6M12 6.2 9.6 3.8M12 6.2l2.4-2.4M12 9.4l-1.9-1.9M12 9.4l1.9-1.9"/>`)
+    .join('')}</svg>`;
+  const KOCH = (() => {
+    let pts = [0, 1, 2].map((k) => [Math.cos(-Math.PI / 2 + (2 * Math.PI * k) / 3), Math.sin(-Math.PI / 2 + (2 * Math.PI * k) / 3)]);
+    for (let level = 0; level < 3; level++) {
+      const next = [];
+      pts.forEach((a, i) => {
+        const b = pts[(i + 1) % pts.length];
+        const [dx, dy] = [(b[0] - a[0]) / 3, (b[1] - a[1]) / 3];
+        const p = [a[0] + dx, a[1] + dy];
+        const q = [a[0] + 2 * dx, a[1] + 2 * dy];
+        // The third side, turned 60° outwards, makes the bump.
+        const c = Math.cos(-Math.PI / 3);
+        const s = Math.sin(-Math.PI / 3);
+        next.push(a, p, [p[0] + dx * c - dy * s, p[1] + dx * s + dy * c], q);
+      });
+      pts = next;
+    }
+    const d = `M${pts.map(([x, y]) => `${x.toFixed(3)} ${y.toFixed(3)}`).join('L')}Z`;
+    return `<svg class="koch" viewBox="-1.06 -1.06 2.12 2.12" aria-hidden="true"><path d="${d}"/></svg>`;
+  })();
+
+  // Snow drifting down behind the page (decorative; reduced motion hides it),
+  // and an ice crystal by the name that leads to the calendar from anywhere:
+  // the Learn tab opens scrolled to the current lesson, past the card at its top.
+  // A dot on the crystal says today's door is still closed.
+  let snowEl = null;
+  let decLink = null;
+  let seasonDay = null;
+  // Returns true when the day (or on/off) changed since the last call, so a
+  // page left open over midnight can be redrawn.
+  function applySeason() {
+    const on = decOn();
+    const dayNow = on ? decDay() : 0;
+    const moved = seasonDay !== null && dayNow !== seasonDay;
+    seasonDay = dayNow;
+    document.body.classList.toggle('december', on);
+    if (on) {
+      const day = decDay();
+      const waiting = !openedDoors().has(day);
+      if (!decLink) {
+        decLink = h('a', { class: 'dec-link', href: '#/calendar' }, svg(FLAKE), h('span', { class: 'dot' }));
+        $('.brand')?.after(decLink);
+      }
+      decLink.classList.toggle('waiting', waiting);
+      decLink.setAttribute('aria-label', waiting ? `December calendar: door ${day} is ready` : 'December calendar');
+      decLink.title = waiting ? `Door ${day} is ready` : 'December calendar';
+    } else if (decLink) {
+      decLink.remove();
+      decLink = null;
+    }
+    if (on && !snowEl) {
+      const flakes = [];
+      for (let i = 0; i < 24; i++) {
+        const t = 11 + ((i * 5) % 9); // seconds to fall
+        flakes.push(
+          h('i', {
+            style: `left:${((i * 41.7 + 7) % 100).toFixed(1)}%;--s:${3 + ((i * 7) % 5)}px;--t:${t}s;--d:${(-(i * 3.7) % t).toFixed(1)}s;--w:${((i % 5) - 2) * 9}px`,
+          }),
+        );
+      }
+      snowEl = h('div', { class: 'snow', 'aria-hidden': 'true' }, flakes);
+      document.body.prepend(snowEl);
+    } else if (!on && snowEl) {
+      snowEl.remove();
+      snowEl = null;
+    }
+    return moved;
+  }
+
+  // The card at the top of the Learn tab.
+  function decemberCard() {
+    if (!decOn()) return null;
+    const day = decDay();
+    const opened = openedDoors();
+    const closed = DOORS.filter((d) => d.n <= day && !opened.has(d.n)).length;
+    let head;
+    let sub;
+    if (!opened.has(day)) {
+      head = `Door ${day} is ready`;
+      sub = closed > 1 ? `${closed} doors to open, today’s included` : 'A number, a fact and a few lines of Lean';
+    } else if (closed) {
+      head = `${closed} earlier door${closed > 1 ? 's' : ''} to open`;
+      sub = day < 31 ? `Door ${day + 1} opens tomorrow` : 'Today’s was the last door';
+    } else if (day < 31) {
+      head = `Door ${day + 1} opens tomorrow`;
+      sub = 'Every door so far is open';
+    } else {
+      head = 'Every door is open';
+      sub = 'See you next December';
+    }
+    return h(
+      'a',
+      { class: `dec-card${opened.has(day) ? '' : ' fresh'}`, href: '#/calendar' },
+      svg(FLAKE),
+      h('span', { class: 't' }, h('span', { class: 'kicker' }, 'December calendar'), h('strong', {}, head), h('small', {}, sub)),
+      h('span', { class: 'go', 'aria-hidden': 'true' }, '→'),
+    );
+  }
+
+  // Doors are scattered over a 5 × 7 grid, as on a paper calendar; 0 is a snowflake.
+  const DOOR_GRID = [14, 3, 0, 27, 9, 21, 30, 6, 17, 1, 11, 25, 19, 0, 8, 4, 0, 13, 29, 23, 16, 7, 31, 2, 20, 26, 12, 22, 10, 0, 5, 18, 28, 15, 24];
+
+  function doorLabel(n, day, opened) {
+    if (opened.has(n)) return `Door ${n}: ${doorByN(n).title}`;
+    if (n > day) return `Door ${n}, opens on ${n} December`;
+    return `Door ${n}${n === day ? ', today' : ''}, ready to open`;
+  }
+  function paintDoor(btn, n, day, opened) {
+    btn.className = `door${opened.has(n) ? ' open' : n > day ? ' shut' : ' ready'}${n === day ? ' today' : ''}`;
+    btn.setAttribute('aria-label', doorLabel(n, day, opened));
+  }
+
+  function viewCalendar() {
+    setTab('learn');
+    if (!decOn()) return go('#/learn', true);
+    const day = decDay();
+    const opened = openedDoors();
+    const grid = h('div', { class: 'cal-grid' });
+    for (const n of DOOR_GRID) {
+      if (!n) {
+        grid.append(h('span', { class: 'cal-deco', html: KOCH }));
+        continue;
+      }
+      const btn = h('button', { 'data-n': n, onclick: () => openDoor(n, btn) }, h('span', { class: 'num' }, n), svg(FLAKE));
+      paintDoor(btn, n, day, opened);
+      grid.append(btn);
+    }
+    const todayBtn = !opened.has(day)
+      ? h('button', { class: 'btn block primary dec-today', style: 'margin-top:1rem', onclick: () => openDoor(day, grid.querySelector(`[data-n="${day}"]`)) }, `Open door ${day}`)
+      : null;
+    show(
+      h('a', { class: 'back', href: '#/learn' }, '← Learn'),
+      h('div', { style: 'margin-top:1rem' }, h('span', { class: 'kicker' }, `December ${new Date().getFullYear()}`)),
+      h('h1', { class: 'page-title', style: 'margin-top:.2rem' }, 'The December calendar'),
+      h(
+        'p',
+        { class: 'muted' },
+        'A door a day until the 31st. Behind each one: the number of the day, a fact about it, and a few lines of Lean you can run. Missed a day? Earlier doors stay open.',
+      ),
+      DEC_PREVIEW
+        ? h('div', { class: 'box warn', role: 'note' }, h('strong', {}, 'Preview. '), `The calendar as it looks on ${DEC_PREVIEW} December. Doors opened now are not saved.`)
+        : null,
+      todayBtn,
+      grid,
+      h(
+        'p',
+        { class: 'muted cal-foot' },
+        'The empty squares hold Koch snowflakes: a finite area inside an infinitely long edge. The calendar and the snow can be turned off in ',
+        h('a', { href: '#/me' }, 'Me → Settings'),
+        '.',
+      ),
+    );
+  }
+
+  let doorBusy = false;
+  function openDoor(n, btn) {
+    if (!decOn()) return go('#/learn', true); // the page outlived December
+    const day = decDay();
+    if (n > day) {
+      sfx.tap();
+      toast(`No peeking: door ${n} opens on ${n} December`);
+      return;
+    }
+    if (doorBusy) return;
+    const first = !openedDoors().has(n);
+    if (!first || !btn) return doorSheet(n);
+    markOpened(n);
+    applySeason();
+    sfx.door();
+    buzz(15);
+    const reveal = () => {
+      doorBusy = false;
+      if (location.hash !== '#/calendar') return;
+      // Today's door is open: the shortcut above the grid has done its job. Hand
+      // focus to the door first, so closing the sheet returns there, not to <body>.
+      const shortcut = n === day ? $('#view .dec-today') : null;
+      if (shortcut) {
+        if (document.activeElement === shortcut) btn.focus({ preventScroll: true });
+        shortcut.remove();
+      }
+      doorSheet(n);
+    };
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      paintDoor(btn, n, day, openedDoors());
+      return reveal();
+    }
+    // The closed face swings open on a pseudo-element, over the open door.
+    const cs = getComputedStyle(btn);
+    btn.style.setProperty('--face', cs.backgroundColor);
+    btn.style.setProperty('--face-ink', cs.color);
+    btn.style.setProperty('--face-line', cs.borderColor);
+    paintDoor(btn, n, day, openedDoors());
+    btn.classList.add('opening');
+    doorBusy = true;
+    setTimeout(() => {
+      btn.classList.remove('opening');
+      reveal();
+    }, 480);
+  }
+
+  function doorSheet(n) {
+    const d = doorByN(n);
+    if (!d) return;
+    sheet({
+      title: d.title,
+      body: [
+        h('span', { class: 'kicker door-kicker' }, `Door ${n} · ${n} December`),
+        h('div', { class: 'md', html: md(d.text) }),
+        codeBlock(d.code),
+        h('p', { class: 'door-link' }, leanLink(d.code, 'Open in Lean ↗')),
+      ],
+      actions: [{ label: 'Close', kind: 'primary' }],
+    });
+  }
+
   /* ── Reference ── */
 
   const REF_SYMBOLS = ['to', 'l', 'iff', 'and', 'or', 'not', 'forall', 'exists', 'N', 'Z', 'Q', 'R', 'le', 'ge', 'ne', '<', '>', 'in', 'sub', 'cap', 'cup', 'circ', 'x', 'mapsto', 'lam', 'e', 'de', '.', '-1', '|-'];
@@ -1101,6 +1371,7 @@
             onclick: () => {
               S.settings[key] = !S.settings[key];
               save();
+              applySeason();
               viewMe();
             },
           },
@@ -1174,6 +1445,7 @@
         toggle('sound', 'Sound effects'),
         toggle('haptics', 'Vibration', 'On phones that support it'),
         toggle('unlockAll', 'Unlock every lesson', 'Teacher mode: jump to any lesson'),
+        DOORS.length && decDay() ? toggle('december', 'December calendar', 'Snow, and a door a day until the 31st') : null,
         h('div', { class: 'toggle' }, h('span', {}, 'Theme')),
         seg(
           [
@@ -2995,6 +3267,8 @@
       document.body.classList.remove('in-lesson');
       renderStats();
     }
+    document.body.dataset.view = name; // the snow falls only on the Learn tab
+    applySeason(); // every navigation, so the theme starts on 1 December without a reload
     switch (name) {
       case 'lesson':
         return startLesson(arg);
@@ -3002,6 +3276,9 @@
         return startDrill(arg);
       case 'guide':
         viewGuide(arg);
+        break;
+      case 'calendar':
+        viewCalendar();
         break;
       case 'practice':
         viewPractice();
@@ -3068,14 +3345,17 @@
       S = load();
       applyTheme();
     }
+    const newDay = applySeason();
     if (run) return;
     renderStats();
-    // Redraw the page only if its data changed, and never under an open sheet
-    // (e.g. Restore, while the learner fetches the code from another app).
-    if (changed && !openPopover && !$('#sheet-root').children.length && /^(#\/(learn|practice|me))?$/.test(location.hash)) route();
+    // Redraw the page only if its data (or, in December, the day) changed, and
+    // never under an open sheet (e.g. Restore, while the learner fetches the code
+    // from another app).
+    if ((changed || newDay) && !openPopover && !$('#sheet-root').children.length && /^(#\/(learn|practice|me|calendar))?$/.test(location.hash)) route();
   }
   window.addEventListener('storage', (e) => {
     if (e.key === STORE_KEY) resync();
+    else if (e.key === DEC_KEY) applySeason(); // a door opened in another tab
     else if (e.key === ACCOUNT_KEY) {
       // Another tab signed in or out, or refreshed the token.
       const a = loadAccount();

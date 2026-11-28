@@ -19,7 +19,7 @@
 import { writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadCourse } from './validate.mjs';
+import { loadCourse, loadDecember } from './validate.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const out = process.argv[2] || join(HERE, 'Check.lean');
@@ -41,5 +41,14 @@ for (const u of units)
       parts.push(`namespace ${ns}`, it.lean.trimEnd(), `end ${ns}`, '');
       n++;
     }
+// The December calendar: the code each door shows, and its checked variant
+// (with #guard lines pinning the #eval output) when it has one.
+for (const d of loadDecember() || [])
+  for (const [suffix, code] of [['', d.code], ['_check', d.lean]]) {
+    if (!code) continue;
+    const ns = `LeanLearn.december_${d.n}${suffix}`;
+    parts.push(`namespace ${ns}`, code.trimEnd(), `end ${ns}`, '');
+    n++;
+  }
 writeFileSync(out, parts.join('\n'));
 console.log(`wrote ${n} snippets to ${out}`);

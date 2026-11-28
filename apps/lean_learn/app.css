@@ -1824,3 +1824,360 @@ textarea.name-in {
   font-size: 0.9rem;
   overflow-wrap: anywhere;
 }
+
+/* ───────────────────────────── December ───────────────────────────── */
+
+/* From 1 to 31 December (app.js, applySeason) the app turns snowy:
+   snow behind the Learn path, snow on the lesson circles, an ice crystal by the
+   name, and the December calendar. Secular on purpose: no reds and greens, just
+   the site's blue as frost. */
+:root {
+  --snow: #a7bfd6;
+  --snow-alpha: 0.85;
+  --frost: #eef4f9;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --snow: #dbe5ee;
+    --snow-alpha: 0.55;
+    --frost: #16202a;
+  }
+}
+:root[data-theme='dark'] {
+  --snow: #dbe5ee;
+  --snow-alpha: 0.55;
+  --frost: #16202a;
+}
+
+/* The snow layer sits under everything (z-index −1 in the root stacking
+   context), so the body must not paint over it; html keeps the paper colour.
+   Cards and headers stay opaque, so snow shows only between them. */
+body.december {
+  background: transparent;
+}
+.snow {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  display: none;
+}
+body[data-view='learn'] .snow {
+  display: block;
+}
+body.in-lesson .snow {
+  display: none;
+}
+.snow i {
+  position: absolute;
+  top: -12px;
+  width: var(--s);
+  height: var(--s);
+  border-radius: 50%;
+  background: var(--snow);
+  opacity: var(--snow-alpha);
+  animation: snowfall var(--t) linear var(--d) infinite;
+  will-change: transform;
+}
+@keyframes snowfall {
+  to {
+    transform: translate3d(var(--w), calc(100vh + 24px), 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .snow,
+  body[data-view] .snow {
+    display: none;
+  }
+}
+body.december .welcome {
+  background: var(--paper);
+}
+
+/* Snow on every lesson circle, and a flat layer on the square review nodes. */
+body.december .node {
+  position: relative;
+}
+body.december .node::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -6px;
+  width: 3.7rem;
+  height: 1.35rem;
+  transform: translateX(-50%);
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 22'%3E%3Cpath d='M3 13.5C3 6 15 1.2 32 1.2S61 6 61 13.5c0 2.4-2.6 3-3.8 1.1-.9 3.8-5.6 4-6.4.5-1.5 1.9-4.5 1.8-5.4-.3-1.2 5.2-6.8 5.4-7.8.3-1.8 1.7-5.3 1.7-6.9-.1-1.1 3.6-5.6 3.8-6.8.3-1.4 1.6-4.4 1.6-5.6-.2-1.1 2.8-5 2.8-6.1.1C5.6 16.2 3 15.8 3 13.5z' fill='%23fbfdff' stroke='%2393abc2' stroke-width='1.3' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center top / 100% 100% no-repeat;
+}
+body.december .node.review::before {
+  top: -7px;
+  width: calc(100% + 6px);
+  height: 1.05rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 16' preserveAspectRatio='none'%3E%3Cpath d='M1.5 6C1.5 2.5 3 1.2 6 1.2h52c3 0 4.5 1.3 4.5 4.8v2.6c0 2.2-2.7 2.6-3.6.9-1 3.4-5.4 3.6-6.2.3-1.6 1.6-4.4 1.6-5.4-.2-1.2 4.4-6.6 4.6-7.6.2-1.8 1.4-5.2 1.4-6.8 0-1.2 3-5.6 3.2-6.8.2-1.4 1.4-4.3 1.4-5.5-.2-1.1 2.4-4.9 2.4-6-.1-1.4 1.4-4.2 1-4.2-1.2z' fill='%23fbfdff' stroke='%2393abc2' stroke-width='1.3' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+/* The ice crystal after the name: a link to the calendar, with a dot while
+   today's door is closed. The negative margins keep a 44px target without
+   widening the top bar. */
+.dec-link {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0 -0.7rem 0 -0.55rem;
+  color: var(--blue);
+}
+a.dec-link:hover {
+  border-bottom: 0;
+  color: var(--blue-deep);
+}
+.dec-link .flake {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+.dec-link .dot {
+  display: none;
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--terra);
+  box-shadow: 0 0 0 2px var(--paper);
+}
+.dec-link.waiting .dot {
+  display: block;
+}
+.dec-link.waiting .flake {
+  animation: twirl 5s linear infinite;
+}
+body.in-lesson .dec-link {
+  display: none;
+}
+/* At 320px a long streak and five-digit XP would push the bar off the screen
+   once the crystal is there; tighten it below 375px. */
+@media (max-width: 374px) {
+  body.december .topbar {
+    gap: 0.35rem;
+  }
+  body.december .stats {
+    gap: 0.5rem;
+  }
+  body.december .brand {
+    font-size: 0.86rem;
+  }
+  .dec-link {
+    margin: 0 -0.8rem 0 -0.75rem;
+  }
+  /* Doors are too small for a knob beside a two-digit number. */
+  .door::before {
+    display: none;
+  }
+}
+
+/* The card at the top of the Learn tab. */
+.dec-card {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  margin: 1rem 0 calc(0.5rem + var(--press));
+  padding: 0.85rem 1rem;
+  border: 2px solid var(--line);
+  background: var(--frost);
+  color: var(--ink);
+  box-shadow: 0 var(--press) 0 var(--line);
+  transition: transform 0.06s ease, box-shadow 0.06s ease;
+}
+a.dec-card:hover {
+  color: var(--ink);
+  border-bottom: 2px solid var(--line);
+}
+.dec-card:active {
+  transform: translateY(var(--press));
+  box-shadow: 0 0 0 var(--line);
+}
+.dec-card.fresh,
+a.dec-card.fresh:hover {
+  border-color: var(--blue-deep);
+  box-shadow: 0 var(--press) 0 var(--blue-deep);
+}
+.dec-card.fresh:active {
+  box-shadow: 0 0 0 var(--blue-deep);
+}
+.dec-card .flake {
+  flex: none;
+  width: 2.2rem;
+  height: 2.2rem;
+  color: var(--blue);
+}
+/* Six-fold symmetric, so a turn of 60° loops without a jump. */
+.dec-card.fresh .flake {
+  animation: twirl 5s linear infinite;
+}
+@keyframes twirl {
+  to {
+    transform: rotate(60deg);
+  }
+}
+.dec-card .t {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+.dec-card strong {
+  font-size: 1.02rem;
+}
+.dec-card small {
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+}
+.dec-card .go {
+  flex: none;
+  font-weight: 800;
+  font-size: 1.2rem;
+}
+
+/* The calendar: 31 doors scattered over a 5 × 7 grid. */
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 1rem 0 0.6rem;
+  padding: 0.6rem 0.6rem calc(0.6rem - 3px);
+  border: 2px solid var(--line);
+  /* A light fall of snow on frost. */
+  background:
+    radial-gradient(circle, var(--snow) 0.8px, transparent 1.3px) 3px 5px / 23px 19px,
+    radial-gradient(circle, var(--snow) 1.1px, transparent 1.6px) 13px 2px / 31px 37px,
+    var(--frost);
+}
+.door {
+  position: relative;
+  aspect-ratio: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  margin-bottom: 3px;
+  border: 2px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 800;
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 3px 0 var(--line);
+  transition: transform 0.06s ease, box-shadow 0.06s ease;
+}
+/* A knob, so a door looks like a door. */
+.door::before {
+  content: '';
+  position: absolute;
+  right: 7%;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  margin-top: -2px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.55;
+}
+.door.open::before {
+  display: none;
+}
+.door:active {
+  transform: translateY(3px);
+  box-shadow: 0 0 0 var(--line);
+}
+.door .flake {
+  display: none;
+}
+.door.today {
+  background: var(--blue);
+  color: var(--on-accent);
+  border-color: var(--blue-deep);
+  box-shadow: 0 3px 0 var(--blue-deep);
+}
+.door.ready.today {
+  animation: knock 2.2s ease-in-out infinite;
+}
+@keyframes knock {
+  50% {
+    box-shadow: 0 3px 0 var(--blue-deep), 0 0 0 5px var(--blue-tint);
+  }
+}
+.door.shut {
+  border-style: dashed;
+  border-color: var(--line-soft);
+  background: var(--paper-2);
+  color: var(--ink-faint);
+  box-shadow: 0 3px 0 var(--line-soft);
+}
+.door.open {
+  background: var(--blue-tint);
+  color: var(--blue-ink);
+  border-color: var(--blue);
+  box-shadow: 0 3px 0 var(--blue);
+}
+.door.open .num {
+  font-size: 0.85rem;
+  line-height: 1;
+}
+.door.open .flake {
+  display: block;
+  width: 1.15rem;
+  height: 1.15rem;
+  margin-top: 0.2rem;
+}
+/* On first opening, the closed face (copied by app.js into --face*) swings
+   away on its hinge, revealing the open door beneath. */
+.door.opening::after {
+  content: attr(data-n);
+  position: absolute;
+  inset: -2px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--face-line);
+  background: var(--face);
+  color: var(--face-ink);
+  font-size: 1.15rem;
+  transform-origin: left center;
+  animation: swing 0.48s ease-in forwards;
+}
+@keyframes swing {
+  to {
+    transform: perspective(420px) rotateY(-110deg);
+    opacity: 0;
+  }
+}
+.cal-deco {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+}
+.cal-deco .koch {
+  width: 74%;
+  height: 74%;
+  fill: none;
+  stroke: var(--blue);
+  stroke-width: 0.05;
+  stroke-linejoin: round;
+}
+.cal-foot {
+  font-size: 0.78rem;
+  margin: 0.4rem 0 2rem;
+}
+.door-kicker {
+  display: block;
+  margin: -0.1rem 0 0.7rem;
+}
+.door-link {
+  margin: 0.6rem 0 0;
+  font-size: 0.85rem;
+}
