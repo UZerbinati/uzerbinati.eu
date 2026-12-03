@@ -191,13 +191,13 @@ LeanCourse.unit({
           type: 'choice',
           prompt: 'Why does `#eval double double 3` fail?',
           options: [
-            'It gives `double` two arguments',
+            'It gives `double` a function, not a number',
             'Lean needs commas between arguments',
             'A function may be used once per line',
             '12 is too large for `ℕ`',
           ],
           answer: 0,
-          explain: 'Application associates to the left: `double double 3` means `(double double) 3`, feeding the function `double` to `double`. You want `double (double 3)`, which is 12.',
+          explain: 'Application associates to the left: `double double 3` means `(double double) 3`. Lean stops at `double double`: `double` expects a natural number and is handed a function. You want `double (double 3)`, which is 12.',
           lean: `def double (n : ℕ) : ℕ := 2 * n
 
 #eval double (double 3)  -- 12
@@ -249,7 +249,7 @@ def area (w h : ℕ) : ℕ := w * h
             '#eval quad 3',
           ],
           distractors: ['  double double n'],
-          explain: 'Lean reads top to bottom, so `double` must be defined before `quad` uses it. Inside `quad`, `double (double n)` needs its brackets; `double double n` would hand `double` two arguments.',
+          explain: 'Lean reads top to bottom, so `double` must be defined before `quad` uses it. Inside `quad`, `double (double n)` needs its brackets; `double double n` would hand `double` a function where it expects a number.',
           lean: `def double (n : ℕ) : ℕ :=
   2 * n
 def quad (n : ℕ) : ℕ :=
