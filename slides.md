@@ -7,7 +7,7 @@ I have adopted the ISO 3166-1 alpha-2 convention for country designation.
 ### 2026
   * Mathematical models for mixtures, CIRM
     30/11 - 04/12
-    Marseille, FR [more info](https://www.cirm-math.fr/Schedule/display.php?id_renc=3623), [the Calanques](https://www.uzerbinati.eu/assets/images/calanques.jpeg).
+    Marseille, FR [more info](https://conferences.cirm-math.fr/3623.html), [the Calanques](https://www.uzerbinati.eu/assets/images/calanques.jpeg).
   * You can find me any Monday of Michaelmas term teaching Applied Maths at [Oriel College](https://www.oriel.ox.ac.uk/)
     12/10 - 30/11
     Oxford, UK Perks of the commute: [part 1](https://www.uzerbinati.eu/assets/images/commute.jpeg) and [part 2](https://www.uzerbinati.eu/assets/images/sunset.jpeg).
