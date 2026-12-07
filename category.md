@@ -28,7 +28,7 @@ A list of papers, proceedings, and preprints by category.
   [[PRE](https://doi.org/10.1103/PhysRevE.111.035413), [arXiv (with corrections)](https://arxiv.org/abs/2411.13354)], 2025.
   6. _Kinetic Derivation of an Inviscid Compressible Leslie–Ericksen Equation for Rarified Calamitic Gases_ 
   Patrick E Farrell, Giovanni Russo, UZ
-[[SIAM MMS](https://doi.org/10.1137/24M1630529), [arXiv](https://arxiv.org/abs/2312.15210)], 2024.
+[[SIAM MMS](https://doi.org/10.1137/24M1630529), [arXiv](https://arxiv.org/abs/2312.15210), [errata](https://www.uzerbinati.eu/assets/notes/erratacompressibleleslieericksen.pdf)], 2024.
 
 ### Numerical Analysis
 

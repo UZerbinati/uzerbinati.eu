@@ -24,7 +24,7 @@ A list of my latest papers, you can read more or look up any paper by [category]
   [[JOSS](https://doi.org/10.21105/joss.07359), [GitHub](https://github.com/NGSolve/ngsPETSc)], 2024.
   6. _Kinetic Derivation of an Inviscid Compressible Leslie–Ericksen Equation for Rarified Calamitic Gases_ 
   Patrick E Farrell, Giovanni Russo, UZ
-[[SIAM MMS](https://doi.org/10.1137/24M1630529), [arXiv](https://arxiv.org/abs/2312.15210)], 2024.
+[[SIAM MMS](https://doi.org/10.1137/24M1630529), [arXiv](https://arxiv.org/abs/2312.15210), [errata](https://www.uzerbinati.eu/assets/notes/erratacompressibleleslieericksen.pdf)], 2024.
   7. _When rational functions meet virtual elements: the lightning virtual element method_  
   Manuel Trezzi, UZ
   [[CALCOLO](https://doi.org/10.1007/s10092-024-00585-1), [arXiv](https://arxiv.org/pdf/2308.03560), [errata](https://www.uzerbinati.eu/assets/notes/erratalightningvem.pdf)], 2024.
