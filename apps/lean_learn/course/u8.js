@@ -8,7 +8,7 @@ LeanCourse.unit({
   guide: [
     {
       title: 'Guessing a name',
-      text: 'Mathlib has far too many lemmas to memorise, but their names are built from their statements, so you can usually **guess** them. Read a name as the conclusion first, then `_of_`, then the hypotheses in order. Obvious hypotheses, like the two positivity facts behind `mul_pos`, are left out.\n\nCommon words: `pos` is `0 < _`, `nonneg` is `0 ≤ _`, `lt` is `<`, `le` is `≤`, `abs` is `|_|`, `sq` is `_ ^ 2`, `comm` is commutativity.',
+      text: 'Mathlib has far too many lemmas to memorise, but their names are built from their statements, so you can usually **guess** them. Read a name as the conclusion first, then `_of_`, then the hypotheses in order. Obvious hypotheses, like the two positivity facts behind `mul_pos`, are left out.\n\nCommon words: `pos` is `0 < _`, `nonneg` is `0 ≤ _`, `lt` is `<`, `le` is `≤`, `abs` is `|_|`, `sq` is `_ ^ 2`, `comm` is commutativity. This course names hypotheses with the same words (`x_pos : 0 < x`, `a_lt_b : a < b`), so a proof such as `le_of_lt a_lt_b` reads almost as English.',
       code: `mul_pos : 0 < a → 0 < b →
     0 < a * b
 le_of_lt : a < b → a ≤ b
@@ -19,8 +19,8 @@ abs_nonneg a : 0 ≤ |a|`,
     {
       title: 'Asking Lean',
       text: '`#check le_of_lt` prints a lemma\'s statement. Arguments in `( )` are explicit (you pass them), those in `{ }` are implicit (Lean infers them), and those in `[ ]` are class arguments you can skim past.\n\nWhen guessing fails, write `exact?` where the proof goes. It searches the library and suggests an `exact …` line that closes the goal. `apply?` also suggests lemmas that only make progress, as `refine …` lines. Either way, replace the search with its suggestion.',
-      code: `example (x y : ℝ) (hx : 0 < x)
-    (hy : 0 < y) : 0 < x * y := by
+      code: `example (x y : ℝ) (x_pos : 0 < x)
+    (y_pos : 0 < y) : 0 < x * y := by
   exact?`,
     },
     {
@@ -34,7 +34,7 @@ s = t   -- ext x: x ∈ s ↔ x ∈ t`,
     },
     {
       title: 'Limits',
-      text: 'The ε–N definition of `a n → l` reads exactly as on paper. To **prove** it, follow the quantifiers left to right: `intro ε hε`, `use N`, `intro n hn`, then estimate. To **use** it, apply it: `h ε hε` gives the `∃`, and `obtain` unpacks it.\n\nMathlib itself writes limits with filters, `Tendsto a atTop (𝓝 l)`. The lemma `Metric.tendsto_atTop` turns that into the same ε–N shape with `dist (a n) l`, and `Real.dist_eq` says `dist x y = |x - y|`.',
+      text: 'The ε–N definition of `a n → l` reads exactly as on paper. To **prove** it, follow the quantifiers left to right: `intro ε ε_pos`, `use N`, `intro n n_ge_N`, then estimate. To **use** a hypothesis `a_to_l : ConvergesTo a l`, apply it: `a_to_l ε ε_pos` gives the `∃`, and `obtain` unpacks it.\n\nMathlib itself writes limits with filters, `Tendsto a atTop (𝓝 l)`. The lemma `Metric.tendsto_atTop` turns that into the same ε–N shape with `dist (a n) l`, and `Real.dist_eq` says `dist x y = |x - y|`.',
       code: `def ConvergesTo (a : ℕ → ℝ) (l : ℝ) :
     Prop :=
   ∀ ε > 0, ∃ N, ∀ n ≥ N,
@@ -42,17 +42,17 @@ s = t   -- ext x: x ∈ s ↔ x ∈ t`,
     },
   ],
   cheats: [
-    { name: 'lemma names', use: 'lt_of_lt_of_le hab hbc', text: 'A name spells its statement: conclusion first, hypotheses after `_of_`. `pos` is `0 < _`, `nonneg` is `0 ≤ _`, `lt` is `<`, `le` is `≤`, `abs` is `|_|`.' },
+    { name: 'lemma names', use: 'lt_of_lt_of_le a_lt_b b_le_c', text: 'A name spells its statement: conclusion first, hypotheses after `_of_`. `pos` is `0 < _`, `nonneg` is `0 ≤ _`, `lt` is `<`, `le` is `≤`, `abs` is `|_|`.' },
     { name: '#check', use: '#check le_of_lt', text: 'Prints a lemma\'s statement. Arguments in `( )` are explicit, in `{ }` implicit (inferred by Lean), in `[ ]` class arguments.' },
     { name: 'exact?', use: 'exact?', text: 'Searches the library for a term that closes the goal and suggests an `exact …` line. Replace `exact?` with the suggestion. Fails if nothing closes the goal.' },
     { name: 'apply?', use: 'apply?', text: 'Like `exact?`, but also suggests lemmas that leave new goals, as `refine …` lines with `?_` holes. A search tool, never part of a finished proof.' },
     { name: 'Set', use: '{x : ℝ | 0 < x}', text: '`Set ℝ` is the type of sets of reals; set-builder notation makes one from a property. `a ∈ s` is a proposition.' },
-    { name: 'Set.mem_ofPred_eq', use: 'rw [Set.mem_ofPred_eq] at hx', text: 'Rewrites `a ∈ {x | p x}` to `p a`. Older material calls it `Set.mem_setOf_eq`, a name that is now deprecated.' },
-    { name: '⊆', use: 'intro x hx', text: '`s ⊆ t` means `∀ x, x ∈ s → x ∈ t`, so prove it with `intro x hx`. Use a hypothesis `h : s ⊆ t` as a function: `h hx : x ∈ t`.' },
-    { name: '∩ and ∪', use: 'obtain ⟨hs, ht⟩ := hx', text: '`x ∈ s ∩ t` is `x ∈ s ∧ x ∈ t` and `x ∈ s ∪ t` is `x ∈ s ∨ x ∈ t`: take them apart with `obtain`, `hx.1` or `rcases`, and build them with `⟨_, _⟩`, `left` or `right`. Likewise `x ∉ s` is `¬(x ∈ s)`.' },
+    { name: 'Set.mem_ofPred_eq', use: 'rw [Set.mem_ofPred_eq] at x_mem', text: 'Rewrites `a ∈ {x | p x}` to `p a`. Older material calls it `Set.mem_setOf_eq`, a name that is now deprecated.' },
+    { name: '⊆', use: 'intro x x_mem_s', text: '`s ⊆ t` means `∀ x, x ∈ s → x ∈ t`, so prove it with `intro x x_mem_s`. Use a hypothesis `s_sub_t : s ⊆ t` as a function: `s_sub_t x_mem_s : x ∈ t`.' },
+    { name: '∩ and ∪', use: 'obtain ⟨x_mem_s, x_mem_t⟩ := x_mem_inter', text: '`x ∈ s ∩ t` is `x ∈ s ∧ x ∈ t` and `x ∈ s ∪ t` is `x ∈ s ∨ x ∈ t`: take them apart with `obtain`, `x_mem_inter.1` or `rcases`, and build them with `⟨_, _⟩`, `left` or `right`. Likewise `x ∉ s` is `¬(x ∈ s)`.' },
     { name: 'ext', use: 'ext x', text: 'Turns a goal `s = t` between sets into `x ∈ s ↔ x ∈ t` for a fresh `x`. Follow with `constructor`.' },
     { name: '|x|', use: 'abs_nonneg x : 0 ≤ |x|', text: 'Absolute value, typed with the `|` key. Useful lemmas: `abs_nonneg`, `abs_zero`, `abs_sub_comm`, `abs_mul`.' },
-    { name: 'ε–N limit', use: '∀ ε > 0, ∃ N, ∀ n ≥ N, |a n - l| < ε', text: 'Convergence of `a` to `l`. Prove it with `intro ε hε`, `use N`, `intro n hn`; use a hypothesis `h` of this shape as `h ε hε`.' },
+    { name: 'ε–N limit', use: '∀ ε > 0, ∃ N, ∀ n ≥ N, |a n - l| < ε', text: 'Convergence of `a` to `l`. Prove it with `intro ε ε_pos`, `use N`, `intro n n_ge_N`; use a hypothesis `a_to_l` of this shape as `a_to_l ε ε_pos`.' },
     { name: 'Metric.tendsto_atTop', use: 'rw [Metric.tendsto_atTop]', text: 'Turns Mathlib\'s `Tendsto u atTop (𝓝 a)` into `∀ ε > 0, ∃ N, ∀ n ≥ N, dist (u n) a < ε`. On `ℝ`, `Real.dist_eq` rewrites `dist x y` to `|x - y|`.' },
   ],
   lessons: [
@@ -69,12 +69,13 @@ s = t   -- ext x: x ∈ s ↔ x ∈ t`,
           code: `mul_pos : 0 < a → 0 < b →
     0 < a * b
 le_of_lt : a < b → a ≤ b`,
-          lean: `example (a b : ℝ) (ha : 0 < a) (hb : 0 < b) :
-    0 < a * b :=
-  mul_pos ha hb
+          lean: `example (a b : ℝ) (a_pos : 0 < a)
+    (b_pos : 0 < b) : 0 < a * b :=
+  mul_pos a_pos b_pos
 
-example (a b : ℝ) (h : a < b) : a ≤ b :=
-  le_of_lt h`,
+example (a b : ℝ) (a_lt_b : a < b) :
+    a ≤ b :=
+  le_of_lt a_lt_b`,
         },
         {
           id: 'u8l1-02',
@@ -87,7 +88,7 @@ example (a b : ℝ) (h : a < b) : a ≤ b :=
             ['`le`', '`x ≤ y`'],
             ['`abs`', '`|x|`'],
           ],
-          explain: 'With this vocabulary you can read names you have never seen: `abs_nonneg` must say `0 ≤ |x|`, and `sq_nonneg` must say `0 ≤ x ^ 2`. Both exist, exactly as named.',
+          explain: 'With this vocabulary you can read names you have never seen: `abs_nonneg` must say `0 ≤ |x|`, and `sq_nonneg` must say `0 ≤ x ^ 2`. Both exist, exactly as named. This course names hypotheses with the same words, as in `x_pos : 0 < x` and `a_le_b : a ≤ b`.',
         },
         {
           id: 'u8l1-03',
@@ -96,9 +97,9 @@ example (a b : ℝ) (h : a < b) : a ≤ b :=
           options: ['`0 ≤ a → 0 ≤ b → 0 ≤ a * b`', '`0 < a → 0 < b → 0 < a * b`', '`0 ≤ a * b → 0 ≤ a`', '`a * b = b * a`'],
           answer: 0,
           explain: 'The conclusion is that a product (`mul`) is `nonneg`: `0 ≤ a * b`, from both factors being nonnegative. The strict version with `<` is `mul_pos`, and commutativity is `mul_comm`.',
-          lean: `example (a b : ℝ) (ha : 0 ≤ a) (hb : 0 ≤ b) :
-    0 ≤ a * b :=
-  mul_nonneg ha hb`,
+          lean: `example (a b : ℝ) (a_nonneg : 0 ≤ a)
+    (b_nonneg : 0 ≤ b) : 0 ≤ a * b :=
+  mul_nonneg a_nonneg b_nonneg`,
         },
         {
           id: 'u8l1-04',
@@ -106,24 +107,25 @@ example (a b : ℝ) (h : a < b) : a ≤ b :=
           prompt: 'Which name fits `a < b → b ≤ c → a < c`?',
           options: ['`lt_of_lt_of_le`', '`lt_of_le_of_lt`', '`le_of_lt_of_le`', '`lt_trans`'],
           answer: 0,
-          explain: 'Conclusion first (`lt`, for `a < c`), then the hypotheses in order after `_of_`: `lt` for `a < b`, then `le` for `b ≤ c`. `lt_of_le_of_lt` takes them the other way round, and `lt_trans` needs two strict inequalities.',
-          lean: `example (a b c : ℝ) (hab : a < b) (hbc : b ≤ c) :
-    a < c :=
-  lt_of_lt_of_le hab hbc`,
+          explain: 'Conclusion first (`lt`, for `a < c`), then the hypotheses in order after `_of_`: `lt` for `a < b`, then `le` for `b ≤ c`. `lt_of_le_of_lt` takes them the other way round, and `lt_trans` needs two strict inequalities. Named the same way, the proof reads `lt_of_lt_of_le a_lt_b b_le_c`.',
+          lean: `example (a b c : ℝ) (a_lt_b : a < b)
+    (b_le_c : b ≤ c) : a < c :=
+  lt_of_lt_of_le a_lt_b b_le_c`,
         },
         {
           id: 'u8l1-05',
           type: 'learn',
           title: '#check and arguments',
-          text: '`#check` followed by a lemma name prints its full statement, arguments included.\n\nArguments in `( )` are **explicit**: you pass them. Arguments in `{ }` are **implicit**: Lean works them out from the others. Class arguments in `[ ]` you can skim past. For `le_of_lt` Lean prints roughly the following (line breaks vary), so you write `le_of_lt h`, never `le_of_lt a b h`.',
+          text: '`#check` followed by a lemma name prints its full statement, arguments included.\n\nArguments in `( )` are **explicit**: you pass them. Arguments in `{ }` are **implicit**: Lean works them out from the others. Class arguments in `[ ]` you can skim past. For `le_of_lt` Lean prints roughly the following (line breaks vary; `hab` is Mathlib\'s short name for a proof of `a < b`), so you write `le_of_lt a_lt_b`, never `le_of_lt a b a_lt_b`.',
           code: `#check le_of_lt
 -- le_of_lt.{u_1} {α : Type u_1}
 --   [Preorder α] {a b : α}
 --   (hab : a < b) : a ≤ b`,
           lean: `#check le_of_lt
 
-example (x : ℝ) (h : x < 1) : x ≤ 1 :=
-  le_of_lt h`,
+example (x : ℝ) (x_lt_one : x < 1) :
+    x ≤ 1 :=
+  le_of_lt x_lt_one`,
         },
         {
           id: 'u8l1-06',
@@ -157,15 +159,15 @@ example (x : ℝ) : 0 ≤ |x - 1| := by
           id: 'u8l1-08',
           type: 'blank',
           prompt: 'In lemma names, `^` is `pow`. Guess the lemma that finishes this proof; its second argument is the exponent.',
-          code: `example (x : ℝ) (hx : 0 < x) :
+          code: `example (x : ℝ) (x_pos : 0 < x) :
     0 < x ^ 3 := by
-  exact ___ hx 3`,
+  exact ___ x_pos 3`,
           bank: ['pow_pos', 'pow_nonneg', 'mul_pos', 'sq_nonneg', 'abs_nonneg'],
           answer: ['pow_pos'],
-          explain: 'The goal says a power (`pow`) is positive (`pos`): `pow_pos hx 3 : 0 < x ^ 3`, and it works for any exponent. `pow_nonneg` wants `0 ≤ x` and only gives `0 ≤ x ^ 3`; `mul_pos` is about products, `sq_nonneg` about squares.',
-          lean: `example (x : ℝ) (hx : 0 < x) :
+          explain: 'The goal says a power (`pow`) is positive (`pos`): `pow_pos x_pos 3 : 0 < x ^ 3`, and it works for any exponent. `pow_nonneg` wants `0 ≤ x` and only gives `0 ≤ x ^ 3`; `mul_pos` is about products, `sq_nonneg` about squares.',
+          lean: `example (x : ℝ) (x_pos : 0 < x) :
     0 < x ^ 3 := by
-  exact pow_pos hx 3`,
+  exact pow_pos x_pos 3`,
         },
         {
           id: 'u8l1-09',
@@ -175,19 +177,19 @@ example (x : ℝ) : 0 ≤ |x - 1| := by
           accept: ['Left.add_nonneg', 'Right.add_nonneg'],
           placeholder: 'lemma name',
           explain: 'A sum (`add`) that is nonnegative (`nonneg`). When the hypotheses are the obvious ones, as here, the name leaves them out; `_of_` appears when they need saying, as in `le_of_lt`.',
-          lean: `example (a b : ℝ) (ha : 0 ≤ a) (hb : 0 ≤ b) :
-    0 ≤ a + b :=
-  add_nonneg ha hb`,
+          lean: `example (a b : ℝ) (a_nonneg : 0 ≤ a)
+    (b_nonneg : 0 ≤ b) : 0 ≤ a + b :=
+  add_nonneg a_nonneg b_nonneg`,
         },
         {
           id: 'u8l1-10',
           type: 'learn',
           title: 'Let Lean search',
           text: 'When you cannot guess a name, write `exact?` where the proof should go. Lean searches the library for a lemma that closes the goal, using your hypotheses, and answers **Try this** with an `exact …` line. Click (or tap) it and the suggestion replaces `exact?`.\n\nIf nothing closes the goal, `exact?` fails with "could not close the goal". Then try `apply?`: it also lists lemmas that only make progress, as `refine …` lines that leave new goals.',
-          code: `example (x y : ℝ) (h : x < y) :
+          code: `example (x y : ℝ) (x_lt_y : x < y) :
     x ≤ y := by
   exact?`,
-          lean: `example (x y : ℝ) (h : x < y) :
+          lean: `example (x y : ℝ) (x_lt_y : x < y) :
     x ≤ y := by
   exact?`,
         },
@@ -198,8 +200,9 @@ example (x : ℝ) : 0 ≤ |x - 1| := by
           options: ['Replace it with the suggested line', 'Leave it: it already proves the goal', 'Delete it: the goal is closed now', 'Keep it, add the suggestion below it'],
           answer: 0,
           explain: '`exact?` redoes the whole library search every time the file is checked, which is slow, and a later Mathlib may find something else or nothing. The suggested line is a fast, stable proof; deleting `exact?` leaves the goal unproved, and any line after it finds no goal to work on.',
-          lean: `example (x : ℝ) (h : x < 1) : x ≤ 1 := by
-  exact le_of_lt h`,
+          lean: `example (x : ℝ) (x_lt_one : x < 1) :
+    x ≤ 1 := by
+  exact le_of_lt x_lt_one`,
         },
         {
           id: 'u8l1-12',
@@ -214,16 +217,16 @@ example (x : ℝ) : 0 ≤ |x - 1| := by
           id: 'u8l1-13',
           type: 'order',
           prompt: 'Put the proof in order. Work backwards from the goal `a ≤ c`.',
-          given: `example (a b c : ℝ) (hab : a < b)
-    (hbc : b ≤ c) : a ≤ c := by`,
-          lines: ['  apply le_of_lt', '  apply lt_of_lt_of_le hab', '  exact hbc'],
-          distractors: ['  exact le_of_lt hab', '  apply lt_of_le_of_lt hab'],
-          explain: 'Each `apply` trades the goal for the lemma\'s remaining hypotheses: `apply le_of_lt` turns `a ≤ c` into `a < c`, and `apply lt_of_lt_of_le hab` leaves only `b ≤ c`, which is `hbc`. The distractors fail because `le_of_lt hab` proves `a ≤ b`, and `lt_of_le_of_lt` wants `a ≤ b` first.',
-          lean: `example (a b c : ℝ) (hab : a < b)
-    (hbc : b ≤ c) : a ≤ c := by
+          given: `example (a b c : ℝ) (a_lt_b : a < b)
+    (b_le_c : b ≤ c) : a ≤ c := by`,
+          lines: ['  apply le_of_lt', '  apply lt_of_lt_of_le a_lt_b', '  exact b_le_c'],
+          distractors: ['  exact le_of_lt a_lt_b', '  apply lt_of_le_of_lt a_lt_b'],
+          explain: 'Each `apply` trades the goal for the lemma\'s remaining hypotheses: `apply le_of_lt` turns `a ≤ c` into `a < c`, and `apply lt_of_lt_of_le a_lt_b` leaves only `b ≤ c`, which is `b_le_c`. The distractors fail because `le_of_lt a_lt_b` proves `a ≤ b`, and `lt_of_le_of_lt` wants `a ≤ b` first.',
+          lean: `example (a b c : ℝ) (a_lt_b : a < b)
+    (b_le_c : b ≤ c) : a ≤ c := by
   apply le_of_lt
-  apply lt_of_lt_of_le hab
-  exact hbc`,
+  apply lt_of_lt_of_le a_lt_b
+  exact b_le_c`,
         },
       ],
     },
@@ -274,14 +277,14 @@ example : (3 : ℝ) ∈ {x : ℝ | 2 < x} := by
           id: 'u8l2-04',
           type: 'blank',
           prompt: 'Rewrite the membership so that `linarith` can finish.',
-          code: `example (x : ℝ) (hx : 1 < x) :
+          code: `example (x : ℝ) (one_lt_x : 1 < x) :
     x ∈ {y : ℝ | 0 < y} := by
   rw [___]
   linarith`,
           bank: ['Set.mem_ofPred_eq', 'Set.subset_def', 'Set.mem_inter_iff', 'sub_self'],
           answer: ['Set.mem_ofPred_eq'],
-          explain: 'After the rewrite the goal is plain arithmetic, `0 < x`, which `linarith` gets from `hx`. `Set.mem_inter_iff` is about `∩` and `Set.subset_def` about `⊆`; neither pattern occurs in this goal, so `rw` would fail with them.',
-          lean: `example (x : ℝ) (hx : 1 < x) :
+          explain: 'After the rewrite the goal is plain arithmetic, `0 < x`, which `linarith` gets from `one_lt_x`. `Set.mem_inter_iff` is about `∩` and `Set.subset_def` about `⊆`; neither pattern occurs in this goal, so `rw` would fail with them.',
+          lean: `example (x : ℝ) (one_lt_x : 1 < x) :
     x ∈ {y : ℝ | 0 < y} := by
   rw [Set.mem_ofPred_eq]
   linarith`,
@@ -290,19 +293,19 @@ example : (3 : ℝ) ∈ {x : ℝ | 2 < x} := by
           id: 'u8l2-05',
           type: 'learn',
           title: 'Subsets, ∩ and ∪',
-          text: '`s ⊆ t` means `∀ x, x ∈ s → x ∈ t`, so you start exactly as for a `∀` and an `→`: `intro x hx`. A hypothesis `h : s ⊆ t` works like a function: `h hx : x ∈ t`.\n\nUnderneath, `∩` is `∧`, `∪` is `∨`, and `x ∉ s` is `¬(x ∈ s)`. So `hx.1`, `obtain ⟨hs, ht⟩ := hx`, `⟨_, _⟩`, `left`, `right` and `rcases` all work on membership in `∩` and `∪`. After `intro x hx` below, the goal state is:',
+          text: '`s ⊆ t` means `∀ x, x ∈ s → x ∈ t`, so you start exactly as for a `∀` and an `→`: `intro x x_mem_s`. A hypothesis `s_sub_t : s ⊆ t` works like a function: `s_sub_t x_mem_s : x ∈ t`.\n\nUnderneath, `∩` is `∧`, `∪` is `∨`, and `x ∉ s` is `¬(x ∈ s)`. So `x_mem_inter.1`, `obtain ⟨x_mem_s, x_mem_t⟩ := x_mem_inter`, `⟨_, _⟩`, `left`, `right` and `rcases` all work on membership in `∩` and `∪`. After `intro x x_mem_inter` below, the goal state is:',
           code: `example (s t : Set ℝ) :
     s ∩ t ⊆ s := by
-  intro x hx
-  exact hx.1`,
+  intro x x_mem_inter
+  exact x_mem_inter.1`,
           goal: `s t : Set ℝ
 x : ℝ
-hx : x ∈ s ∩ t
+x_mem_inter : x ∈ s ∩ t
 ⊢ x ∈ s`,
           lean: `example (s t : Set ℝ) :
     s ∩ t ⊆ s := by
-  intro x hx
-  exact hx.1`,
+  intro x x_mem_inter
+  exact x_mem_inter.1`,
         },
         {
           id: 'u8l2-06',
@@ -324,14 +327,14 @@ hx : x ∈ s ∩ t
           code: `example :
     {x : ℝ | 1 < x} ⊆
       {x : ℝ | 0 < x} := by`,
-          options: ['`intro x hx`', '`ext x`', '`constructor`', '`left`'],
+          options: ['`intro x one_lt_x`', '`ext x`', '`constructor`', '`left`'],
           answer: 0,
-          explain: 'An inclusion is a `∀` followed by an `→`, so `intro x hx` gives you a point `x` and the fact that it lies in the first set. `ext` is for equalities of sets, and `constructor` and `left` need an `∧`, `↔` or `∨`.',
+          explain: 'An inclusion is a `∀` followed by an `→`, so `intro x one_lt_x` gives you a point `x` and the fact that it lies in the first set, which by definition says `1 < x`. `ext` is for equalities of sets, and `constructor` and `left` need an `∧`, `↔` or `∨`.',
           lean: `example :
     {x : ℝ | 1 < x} ⊆
       {x : ℝ | 0 < x} := by
-  intro x hx
-  rw [Set.mem_ofPred_eq] at hx
+  intro x one_lt_x
+  rw [Set.mem_ofPred_eq] at one_lt_x
   rw [Set.mem_ofPred_eq]
   linarith`,
         },
@@ -341,17 +344,19 @@ hx : x ∈ s ∩ t
           prompt: 'Swap the two halves of an intersection.',
           code: `example (s t : Set ℝ) :
     s ∩ t ⊆ t ∩ s := by
-  intro x hx
-  ___ ⟨hs, ht⟩ := hx
+  intro x x_mem_inter
+  ___ ⟨x_mem_s, x_mem_t⟩ :=
+    x_mem_inter
   exact ⟨___, ___⟩`,
-          bank: ['obtain', 'ht', 'hs', 'rcases', 'intro', 'hx'],
-          answer: ['obtain', 'ht', 'hs'],
-          explain: '`hx : x ∈ s ∩ t` is an `∧` underneath, so `obtain` splits it into `hs : x ∈ s` and `ht : x ∈ t` (`rcases` would need `with`, not `:=`). The goal `x ∈ t ∩ s` wants the `t` part first: `⟨ht, hs⟩`.',
+          bank: ['obtain', 'x_mem_t', 'x_mem_s', 'rcases', 'intro', 'x_mem_inter'],
+          answer: ['obtain', 'x_mem_t', 'x_mem_s'],
+          explain: '`x_mem_inter : x ∈ s ∩ t` is an `∧` underneath, so `obtain` splits it into `x_mem_s : x ∈ s` and `x_mem_t : x ∈ t` (`rcases` would need `with`, not `:=`). The goal `x ∈ t ∩ s` wants the `t` part first: `⟨x_mem_t, x_mem_s⟩`.',
           lean: `example (s t : Set ℝ) :
     s ∩ t ⊆ t ∩ s := by
-  intro x hx
-  obtain ⟨hs, ht⟩ := hx
-  exact ⟨ht, hs⟩`,
+  intro x x_mem_inter
+  obtain ⟨x_mem_s, x_mem_t⟩ :=
+    x_mem_inter
+  exact ⟨x_mem_t, x_mem_s⟩`,
         },
         {
           id: 'u8l2-09',
@@ -359,28 +364,28 @@ hx : x ∈ s ∩ t
           prompt: 'Which tactic is the right next step?',
           goal: `s t : Set ℝ
 x : ℝ
-hx : x ∈ s
+x_mem_s : x ∈ s
 ⊢ x ∈ s ∪ t`,
-          options: ['`left`', '`right`', '`exact hx`', '`ext x`'],
+          options: ['`left`', '`right`', '`exact x_mem_s`', '`ext x`'],
           answer: 0,
-          explain: '`x ∈ s ∪ t` is `x ∈ s ∨ x ∈ t`, so pick the side you can prove: `left` leaves `x ∈ s`, closed by `exact hx`, while `right` leaves `x ∈ t`, which you cannot prove. `exact hx` alone fails, since `hx` proves `x ∈ s`, not the disjunction.',
+          explain: '`x ∈ s ∪ t` is `x ∈ s ∨ x ∈ t`, so pick the side you can prove: `left` leaves `x ∈ s`, closed by `exact x_mem_s`, while `right` leaves `x ∈ t`, which you cannot prove. `exact x_mem_s` alone fails, since `x_mem_s` proves `x ∈ s`, not the disjunction.',
           lean: `example (s t : Set ℝ) : s ⊆ s ∪ t := by
-  intro x hx
-  fail_if_success exact hx
+  intro x x_mem_s
+  fail_if_success exact x_mem_s
   left
-  exact hx`,
+  exact x_mem_s`,
         },
         {
           id: 'u8l2-10',
           type: 'type',
-          prompt: 'Type the first tactic for the goal `s ∩ t ⊆ t`, calling the point `x` and its membership proof `hx`.',
-          answer: 'intro x hx',
-          accept: ['rintro x hx', 'intros x hx', 'intro x; intro hx'],
+          prompt: 'Type the first tactic for the goal `s ∩ t ⊆ t`, calling the point `x` and its membership proof `x_mem_inter`.',
+          answer: 'intro x x_mem_inter',
+          accept: ['rintro x x_mem_inter', 'intros x x_mem_inter', 'intro x; intro x_mem_inter'],
           placeholder: 'tactic',
-          explain: '`⊆` unfolds to `∀ x, x ∈ s ∩ t → x ∈ t`, so one `intro` with two names brings in both the point and the hypothesis. Then `exact hx.2` finishes, since `hx` is an `∧` underneath.',
+          explain: '`⊆` unfolds to `∀ x, x ∈ s ∩ t → x ∈ t`, so one `intro` with two names brings in both the point and the hypothesis. Then `exact x_mem_inter.2` finishes, since `x_mem_inter` is an `∧` underneath.',
           lean: `example (s t : Set ℝ) : s ∩ t ⊆ t := by
-  intro x hx
-  exact hx.2`,
+  intro x x_mem_inter
+  exact x_mem_inter.2`,
         },
         {
           id: 'u8l2-11',
@@ -391,10 +396,10 @@ hx : x ∈ s
     s ∩ s = s := by
   ext x
   constructor
-  · intro h
-    exact h.1
-  · intro h
-    exact ⟨h, h⟩`,
+  · intro x_mem_inter
+    exact x_mem_inter.1
+  · intro x_mem_s
+    exact ⟨x_mem_s, x_mem_s⟩`,
           goal: `s : Set ℝ
 x : ℝ
 ⊢ x ∈ s ∩ s ↔ x ∈ s`,
@@ -402,10 +407,10 @@ x : ℝ
     s ∩ s = s := by
   ext x
   constructor
-  · intro h
-    exact h.1
-  · intro h
-    exact ⟨h, h⟩`,
+  · intro x_mem_inter
+    exact x_mem_inter.1
+  · intro x_mem_s
+    exact ⟨x_mem_s, x_mem_s⟩`,
         },
         {
           id: 'u8l2-12',
@@ -415,10 +420,10 @@ x : ℝ
     s ∩ t = t ∩ s := by
   ___ x
   ___
-  · intro h
-    exact ⟨h.2, h.1⟩
-  · intro h
-    exact ⟨h.2, h.1⟩`,
+  · intro x_mem_inter
+    exact ⟨x_mem_inter.2, x_mem_inter.1⟩
+  · intro x_mem_inter
+    exact ⟨x_mem_inter.2, x_mem_inter.1⟩`,
           bank: ['ext', 'constructor', 'intro', 'funext', 'left', 'apply'],
           answer: ['ext', 'constructor'],
           explain: '`ext x` reduces `s ∩ t = t ∩ s` to `x ∈ s ∩ t ↔ x ∈ t ∩ s`, and `constructor` splits the `↔` into the two bullets. `intro x` fails because an equation is not a `∀`, and `left` needs an `∨`.',
@@ -426,26 +431,28 @@ x : ℝ
     s ∩ t = t ∩ s := by
   ext x
   constructor
-  · intro h
-    exact ⟨h.2, h.1⟩
-  · intro h
-    exact ⟨h.2, h.1⟩`,
+  · intro x_mem_inter
+    exact ⟨x_mem_inter.2, x_mem_inter.1⟩
+  · intro x_mem_inter
+    exact ⟨x_mem_inter.2, x_mem_inter.1⟩`,
         },
         {
           id: 'u8l2-13',
           type: 'order',
           prompt: 'If `s` and `t` both lie inside `u`, so does `s ∪ t`. Put the proof in order.',
-          given: `example (s t u : Set ℝ) (hs : s ⊆ u)
-    (ht : t ⊆ u) : s ∪ t ⊆ u := by`,
-          lines: ['  intro x hx', '  rcases hx with hxs | hxt', '  · exact hs hxs', '  · exact ht hxt'],
-          distractors: ['  ext x', '  · exact hs hxt'],
-          explain: '`intro` the point, then `rcases` splits the `∨` hidden in `x ∈ s ∪ t`. An inclusion is a function: `hs hxs : x ∈ u`, but `hs hxt` fails, as `hs` needs a proof of `x ∈ s`. `ext` is for equalities, not inclusions.',
-          lean: `example (s t u : Set ℝ) (hs : s ⊆ u)
-    (ht : t ⊆ u) : s ∪ t ⊆ u := by
-  intro x hx
-  rcases hx with hxs | hxt
-  · exact hs hxs
-  · exact ht hxt`,
+          given: `example (s t u : Set ℝ)
+    (s_sub_u : s ⊆ u)
+    (t_sub_u : t ⊆ u) : s ∪ t ⊆ u := by`,
+          lines: ['  intro x x_mem', '  rcases x_mem with x_mem_s | x_mem_t', '  · exact s_sub_u x_mem_s', '  · exact t_sub_u x_mem_t'],
+          distractors: ['  ext x', '  · exact s_sub_u x_mem_t'],
+          explain: '`intro` the point, then `rcases` splits the `∨` hidden in `x_mem : x ∈ s ∪ t`. An inclusion is a function: `s_sub_u x_mem_s : x ∈ u`, but `s_sub_u x_mem_t` fails, as `s_sub_u` needs a proof of `x ∈ s`. `ext` is for equalities, not inclusions.',
+          lean: `example (s t u : Set ℝ)
+    (s_sub_u : s ⊆ u)
+    (t_sub_u : t ⊆ u) : s ∪ t ⊆ u := by
+  intro x x_mem
+  rcases x_mem with x_mem_s | x_mem_t
+  · exact s_sub_u x_mem_s
+  · exact t_sub_u x_mem_t`,
         },
       ],
     },
@@ -499,81 +506,82 @@ x : ℝ
           answer: 0,
           explain: 'Now one `N` must work for every `ε` at once, so for `n ≥ N` the distance `|a n - l|` is below every positive number, hence zero; terms before `N` stay free. That is far stronger than convergence: `1 / (n + 1)` tends to `0` but never equals it.',
           lean: `example (a : ℕ → ℝ) (l : ℝ) (M : ℕ)
-    (h : ∀ n ≥ M, a n = l) :
+    (a_eq_l_from_M : ∀ n ≥ M, a n = l) :
     ∃ N : ℕ, ∀ ε > 0, ∀ n ≥ N,
       |a n - l| < ε := by
   use M
-  intro ε hε n hn
-  rw [h n hn, sub_self, abs_zero]
-  exact hε`,
+  intro ε ε_pos n n_ge_M
+  rw [a_eq_l_from_M n n_ge_M, sub_self,
+    abs_zero]
+  exact ε_pos`,
         },
         {
           id: 'u8l3-05',
           type: 'learn',
           title: 'A first limit',
-          text: 'Let us prove that a sequence equal to `c` everywhere converges to `c`. Follow the quantifiers left to right: `intro` for `∀`, `use` for `∃`, `intro` again, then the algebra, where `sub_self : a - a = 0` and `abs_zero : |0| = 0` do what their names say. Any `N` works here, so take `0`.\n\nAfter `intro ε hε` the goal state is:',
+          text: 'Let us prove that a sequence equal to `c` everywhere converges to `c`. Follow the quantifiers left to right: `intro` for `∀`, `use` for `∃`, `intro` again, then the algebra, where `sub_self : a - a = 0` and `abs_zero : |0| = 0` do what their names say. Any `N` works here, so take `0`.\n\nAfter `intro ε ε_pos` the goal state is:',
           code: `example (a : ℕ → ℝ) (c : ℝ)
-    (h : ∀ n, a n = c) :
+    (a_eq_c : ∀ n, a n = c) :
     ∀ ε > 0, ∃ N : ℕ, ∀ n ≥ N,
       |a n - c| < ε := by
-  intro ε hε
+  intro ε ε_pos
   use 0
-  intro n hn
-  rw [h n, sub_self, abs_zero]
-  exact hε`,
+  intro n n_ge_zero
+  rw [a_eq_c n, sub_self, abs_zero]
+  exact ε_pos`,
           goal: `a : ℕ → ℝ
 c : ℝ
-h : ∀ (n : ℕ), a n = c
+a_eq_c : ∀ (n : ℕ), a n = c
 ε : ℝ
-hε : ε > 0
+ε_pos : ε > 0
 ⊢ ∃ N, ∀ n ≥ N, |a n - c| < ε`,
           lean: `example (a : ℕ → ℝ) (c : ℝ)
-    (h : ∀ n, a n = c) :
+    (a_eq_c : ∀ n, a n = c) :
     ∀ ε > 0, ∃ N : ℕ, ∀ n ≥ N,
       |a n - c| < ε := by
-  intro ε hε
+  intro ε ε_pos
   use 0
-  intro n hn
-  rw [h n, sub_self, abs_zero]
-  exact hε`,
+  intro n n_ge_zero
+  rw [a_eq_c n, sub_self, abs_zero]
+  exact ε_pos`,
         },
         {
           id: 'u8l3-06',
           type: 'choice',
-          prompt: 'After `intro ε hε` and `use 0`, which tactic comes next?',
+          prompt: 'After `intro ε ε_pos` and `use 0`, which tactic comes next?',
           goal: `a : ℕ → ℝ
 c : ℝ
-h : ∀ (n : ℕ), a n = c
+a_eq_c : ∀ (n : ℕ), a n = c
 ε : ℝ
-hε : ε > 0
+ε_pos : ε > 0
 ⊢ ∀ n ≥ 0, |a n - c| < ε`,
-          options: ['`intro n hn`', '`use 1`', '`exact hε`', '`rw [sub_self]`'],
+          options: ['`intro n n_ge_zero`', '`use 1`', '`exact ε_pos`', '`rw [sub_self]`'],
           answer: 0,
-          explain: 'The goal starts with `∀ n ≥ 0,`, which is `∀ n, n ≥ 0 → …`, so `intro n hn` brings in `n` and `hn : n ≥ 0`. `use` is for `∃`, `hε` proves `ε > 0` rather than this, and there is no `c - c` for `sub_self` to find until `rw [h n]`.',
+          explain: 'The goal starts with `∀ n ≥ 0,`, which is `∀ n, n ≥ 0 → …`, so `intro n n_ge_zero` brings in `n` and `n_ge_zero : n ≥ 0`. `use` is for `∃`, `ε_pos` proves `ε > 0` rather than this, and there is no `c - c` for `sub_self` to find until `rw [a_eq_c n]`.',
           lean: `example (a : ℕ → ℝ) (c : ℝ)
-    (h : ∀ n, a n = c) :
+    (a_eq_c : ∀ n, a n = c) :
     ∀ ε > 0, ∃ N : ℕ, ∀ n ≥ N,
       |a n - c| < ε := by
-  intro ε hε
+  intro ε ε_pos
   use 0
-  intro n hn
-  rw [h n, sub_self, abs_zero]
-  exact hε`,
+  intro n n_ge_zero
+  rw [a_eq_c n, sub_self, abs_zero]
+  exact ε_pos`,
         },
         {
           id: 'u8l3-07',
           type: 'choice',
           prompt: 'What goal does `rw [sub_self, abs_zero]` leave here?',
-          code: `example (c ε : ℝ) (hε : ε > 0) :
+          code: `example (c ε : ℝ) (ε_pos : ε > 0) :
     |c - c| < ε := by
   rw [sub_self, abs_zero]`,
           options: ['`0 < ε`', '`|0| < ε`', '`c < ε`', '`No goals`'],
           answer: 0,
-          explain: '`sub_self` turns `c - c` into `0`, then `abs_zero` turns `|0|` into `0`. The result `0 < ε` is not closed by the `rfl` that `rw` tries at the end, so finish with `exact hε`: `ε > 0` is notation for `0 < ε`.',
-          lean: `example (c ε : ℝ) (hε : ε > 0) :
+          explain: '`sub_self` turns `c - c` into `0`, then `abs_zero` turns `|0|` into `0`. The result `0 < ε` is not closed by the `rfl` that `rw` tries at the end, so finish with `exact ε_pos`: `ε > 0` is notation for `0 < ε`, which is why it is called `pos`.',
+          lean: `example (c ε : ℝ) (ε_pos : ε > 0) :
     |c - c| < ε := by
   rw [sub_self, abs_zero]
-  exact hε`,
+  exact ε_pos`,
         },
         {
           id: 'u8l3-08',
@@ -581,7 +589,7 @@ hε : ε > 0
           prompt: 'With `ConvergesTo` defined as before, put the proof that a constant sequence converges in order. (`fun _ ↦ c` ignores its argument: `_` is a nameless variable.)',
           given: `theorem conv_const (c : ℝ) :
     ConvergesTo (fun _ ↦ c) c := by`,
-          lines: ['  intro ε hε', '  use 0', '  intro n hn', '  rw [sub_self, abs_zero]', '  exact hε'],
+          lines: ['  intro ε ε_pos', '  use 0', '  intro n n_ge_zero', '  rw [sub_self, abs_zero]', '  exact ε_pos'],
           distractors: ['  rw [abs_zero, sub_self]', '  use ε'],
           explain: '`intro` unfolds `ConvergesTo` by itself; then come the witness, the point and the algebra. Rewrites in `rw [...]` run left to right, so `abs_zero` must come after `sub_self` has produced `|0|`, and `use ε` fails because `N` is a natural number while `ε` is real.',
           lean: `def ConvergesTo (a : ℕ → ℝ) (l : ℝ) :
@@ -591,25 +599,27 @@ hε : ε > 0
 
 theorem conv_const (c : ℝ) :
     ConvergesTo (fun _ ↦ c) c := by
-  intro ε hε
+  intro ε ε_pos
   use 0
-  intro n hn
+  intro n n_ge_zero
   rw [sub_self, abs_zero]
-  exact hε`,
+  exact ε_pos`,
         },
         {
           id: 'u8l3-09',
           type: 'blank',
           prompt: 'If `|x| < ε`, then `ε` must be positive. Fill in the lemma.',
-          code: `example (x ε : ℝ) (h : |x| < ε) :
-    0 < ε := by
-  exact lt_of_le_of_lt (___ x) h`,
+          code: `example (x ε : ℝ)
+    (abs_x_lt_ε : |x| < ε) : 0 < ε := by
+  exact lt_of_le_of_lt (___ x)
+    abs_x_lt_ε`,
           bank: ['abs_nonneg', 'abs_zero', 'sq_nonneg', 'abs_pos', 'le_of_lt'],
           answer: ['abs_nonneg'],
-          explain: '`lt_of_le_of_lt` chains `0 ≤ |x|` and `|x| < ε` into `0 < ε`, and `abs_nonneg x` is exactly the first fact. `sq_nonneg x` gives `0 ≤ x ^ 2`, which does not chain with `h`, and `abs_zero` is the equation `|0| = 0`.',
-          lean: `example (x ε : ℝ) (h : |x| < ε) :
-    0 < ε := by
-  exact lt_of_le_of_lt (abs_nonneg x) h`,
+          explain: '`lt_of_le_of_lt` chains `0 ≤ |x|` and `|x| < ε` into `0 < ε`, and `abs_nonneg x` is exactly the first fact. `sq_nonneg x` gives `0 ≤ x ^ 2`, which does not chain with `abs_x_lt_ε`, and `abs_zero` is the equation `|0| = 0`.',
+          lean: `example (x ε : ℝ)
+    (abs_x_lt_ε : |x| < ε) : 0 < ε := by
+  exact lt_of_le_of_lt (abs_nonneg x)
+    abs_x_lt_ε`,
         },
         {
           id: 'u8l3-10',
@@ -618,72 +628,78 @@ theorem conv_const (c : ℝ) :
           answer: 'abs_sub_comm',
           placeholder: 'lemma name',
           explain: 'It is about `abs` of a `sub`, and the property is `comm`: the two sides swap. It is handy when an estimate gives you `|l - a n|` but the definition wants `|a n - l|`: `rw [abs_sub_comm]`.',
-          lean: `example (x y : ℝ) (h : |x - y| < 1) :
+          lean: `example (x y : ℝ)
+    (abs_sub_lt_one : |x - y| < 1) :
     |y - x| < 1 := by
   rw [abs_sub_comm]
-  exact h`,
+  exact abs_sub_lt_one`,
         },
         {
           id: 'u8l3-11',
           type: 'learn',
           title: 'Using a limit',
-          text: 'A hypothesis `h : ConvergesTo a l` is a `∀` statement, so it is a function: `h ε hε` feeds it an `ε` and a proof of `ε > 0`, and gives back the `∃`. Then `obtain` unpacks the index and its property, and in the last line `le_refl N : N ≤ N` is the proof of `N ≥ N` that `hN N` asks for.\n\nMathlib writes limits as `Tendsto a atTop (𝓝 l)`, using filters. The lemma `Metric.tendsto_atTop` turns that into this same ε–N shape, so what you learn here carries over.',
+          text: 'A hypothesis `a_to_l : ConvergesTo a l` is a `∀` statement, so it is a function: `a_to_l ε ε_pos` feeds it an `ε` and a proof of `ε > 0`, and gives back the `∃`. Then `obtain` unpacks the index and its property, and in the last line `le_refl N : N ≤ N` is the proof of `N ≥ N` that `close_after_N N` asks for.\n\nMathlib writes limits as `Tendsto a atTop (𝓝 l)`, using filters. The lemma `Metric.tendsto_atTop` turns that into this same ε–N shape, so what you learn here carries over.',
           code: `example (a : ℕ → ℝ) (l ε : ℝ)
-    (h : ConvergesTo a l)
-    (hε : ε > 0) :
+    (a_to_l : ConvergesTo a l)
+    (ε_pos : ε > 0) :
     ∃ N : ℕ, |a N - l| < ε := by
-  obtain ⟨N, hN⟩ := h ε hε
+  obtain ⟨N, close_after_N⟩ :=
+    a_to_l ε ε_pos
   use N
-  exact hN N (le_refl N)`,
+  exact close_after_N N (le_refl N)`,
           lean: `def ConvergesTo (a : ℕ → ℝ) (l : ℝ) :
     Prop :=
   ∀ ε > 0, ∃ N, ∀ n ≥ N,
     |a n - l| < ε
 
 example (a : ℕ → ℝ) (l ε : ℝ)
-    (h : ConvergesTo a l)
-    (hε : ε > 0) :
+    (a_to_l : ConvergesTo a l)
+    (ε_pos : ε > 0) :
     ∃ N : ℕ, |a N - l| < ε := by
-  obtain ⟨N, hN⟩ := h ε hε
+  obtain ⟨N, close_after_N⟩ :=
+    a_to_l ε ε_pos
   use N
-  exact hN N (le_refl N)`,
+  exact close_after_N N (le_refl N)`,
         },
         {
           id: 'u8l3-12',
           type: 'choice',
-          prompt: 'With `h : ConvergesTo a l` and `hε : ε > 0`, what does `h ε hε` prove?',
+          prompt: 'With `a_to_l : ConvergesTo a l` and `ε_pos : ε > 0`, what does `a_to_l ε ε_pos` prove?',
           options: ['`∃ N, ∀ n ≥ N, |a n - l| < ε`', '`∀ n ≥ N, |a n - l| < ε`', '`|a ε - l| < ε`', '`ConvergesTo a ε`'],
           answer: 0,
-          explain: 'Applying `h` to `ε` and `hε` peels off `∀ ε > 0,` and leaves the rest of the definition with your `ε` in it. The `∃ N` is still there: you get an actual index only after unpacking it with `obtain`.',
+          explain: 'Applying `a_to_l` to `ε` and `ε_pos` peels off `∀ ε > 0,` and leaves the rest of the definition with your `ε` in it. The `∃ N` is still there: you get an actual index only after unpacking it with `obtain`.',
           lean: `def ConvergesTo (a : ℕ → ℝ) (l : ℝ) :
     Prop :=
   ∀ ε > 0, ∃ N, ∀ n ≥ N,
     |a n - l| < ε
 
 example (a : ℕ → ℝ) (l ε : ℝ)
-    (h : ConvergesTo a l) (hε : ε > 0) :
+    (a_to_l : ConvergesTo a l)
+    (ε_pos : ε > 0) :
     ∃ N, ∀ n ≥ N, |a n - l| < ε :=
-  h ε hε`,
+  a_to_l ε ε_pos`,
         },
         {
           id: 'u8l3-13',
           type: 'type',
-          prompt: 'Complete `obtain ⟨N, hN⟩ := ___` to extract an index from `h : ConvergesTo a l` and `hε : ε > 0`. Type the missing term.',
-          answer: 'h ε hε',
-          accept: ['(h ε hε)', 'h _ hε'],
+          prompt: 'Complete `obtain ⟨N, close_after_N⟩ := ___` to extract an index from `a_to_l : ConvergesTo a l` and `ε_pos : ε > 0`. Type the missing term.',
+          answer: 'a_to_l ε ε_pos',
+          accept: ['(a_to_l ε ε_pos)', 'a_to_l _ ε_pos'],
           placeholder: 'term',
-          explain: 'Applying `h` gives `∃ N, ∀ n ≥ N, |a n - l| < ε`, and `obtain` names the witness `N` and its property `hN : ∀ n ≥ N, |a n - l| < ε`. Every ε–N proof that uses a limit hypothesis starts like this.',
+          explain: 'Applying `a_to_l` gives `∃ N, ∀ n ≥ N, |a n - l| < ε`, and `obtain` names the witness `N` and its property `close_after_N : ∀ n ≥ N, |a n - l| < ε`. Every ε–N proof that uses a limit hypothesis starts like this.',
           lean: `def ConvergesTo (a : ℕ → ℝ) (l : ℝ) :
     Prop :=
   ∀ ε > 0, ∃ N, ∀ n ≥ N,
     |a n - l| < ε
 
 example (a : ℕ → ℝ) (l ε : ℝ)
-    (h : ConvergesTo a l) (hε : ε > 0) :
+    (a_to_l : ConvergesTo a l)
+    (ε_pos : ε > 0) :
     ∃ N : ℕ, |a N - l| < ε := by
-  obtain ⟨N, hN⟩ := h ε hε
+  obtain ⟨N, close_after_N⟩ :=
+    a_to_l ε ε_pos
   use N
-  exact hN N (le_refl N)`,
+  exact close_after_N N (le_refl N)`,
         },
       ],
     },

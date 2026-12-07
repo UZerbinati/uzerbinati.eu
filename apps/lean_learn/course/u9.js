@@ -11,22 +11,25 @@ LeanCourse.unit({
       title: 'Axioms as lemmas',
       text: `Every field and order axiom of ℝ, and every small consequence you prove from them in a first course, is a named lemma in Mathlib. A \`₀\` at the end of a name marks the version for types with a zero, such as ℝ; it usually asks for a hypothesis like \`a ≠ 0\`.
 
-Many of these facts are equivalences. A proof \`h : P ↔ Q\` is used through its two directions, \`h.mp : P → Q\` and \`h.mpr : Q → P\`.
+Many of these facts are equivalences. A proof \`P_iff_Q : P ↔ Q\` is used through its two directions, \`P_iff_Q.mp : P → Q\` and \`P_iff_Q.mpr : Q → P\`.
 
 \`ZMod n\`, the integers modulo \`n\`, shows what each axiom is for: in \`ZMod 8\` a product vanishes with neither factor zero, and \`ZMod 7\` is a field on which no order obeys the order axioms.`,
-      code: `mul_left_cancel₀ ha h  -- b = c
-mul_eq_zero.mp h  -- a = 0 ∨ b = 0
-neg_pos.mpr hc  -- 0 < -c
+      code: `mul_left_cancel₀ a_ne_zero ab_eq_ac
+  -- b = c
+mul_eq_zero.mp ab_eq_zero
+  -- a = 0 ∨ b = 0
+neg_pos.mpr c_neg  -- 0 < -c
 (2 : ZMod 8) * 4 = 0  -- by decide`,
     },
     {
       title: 'Removing |x| and max',
-      text: `On paper you remove a modulus or a maximum by cases on a sign. In Lean, \`rcases le_total a b with h | h\` makes the two cases, and in each you rewrite with the lemma whose hypothesis you now hold: \`abs_of_nonneg\`, \`abs_of_nonpos\`, \`max_eq_left\`, \`max_eq_right\`. The sign condition can be proved inside the \`rw\` with \`(by linarith)\`.
+      text: `On paper you remove a modulus or a maximum by cases on a sign. In Lean, \`rcases le_total a b with a_le_b | b_le_a\` makes the two cases, and in each you rewrite with the lemma whose hypothesis you now hold: \`abs_of_nonneg\`, \`abs_of_nonpos\`, \`max_eq_left\`, \`max_eq_right\`. The sign condition can be proved inside the \`rw\` with \`(by linarith)\`.
 
-A bound on a modulus is two linear inequalities: \`abs_lt.mp h\` unpacks \`h : |a| < b\`, and \`rw [abs_lt]\` turns such a goal into \`-b < a ∧ a < b\`. After that, \`linarith\` does the work.`,
-      code: `rcases le_total a b with h | h
+A bound on a modulus is two linear inequalities: \`abs_lt.mp abs_a_lt_b\` unpacks \`abs_a_lt_b : |a| < b\`, and \`rw [abs_lt]\` turns such a goal into \`-b < a ∧ a < b\`. After that, \`linarith\` does the work.`,
+      code: `rcases le_total a b with a_le_b | b_le_a
 rw [abs_of_nonneg (by linarith)]
-obtain ⟨h1, h2⟩ := abs_lt.mp h`,
+obtain ⟨neg_b_lt_a, a_lt_b⟩ :=
+  abs_lt.mp abs_a_lt_b`,
     },
     {
       title: 'Junk values and casts',
@@ -46,32 +49,32 @@ exists_nat_gt x : ∃ n : ℕ, x < ↑n`,
   cheats: [
     {
       name: '.mp / .mpr',
-      use: 'mul_eq_zero.mp h',
-      text: 'The two directions of an `↔`: from `h : P ↔ Q` you get `h.mp : P → Q` and `h.mpr : Q → P` (also written `h.1` and `h.2`). An `↔` is not itself a function, so `h hp` fails.',
+      use: 'mul_eq_zero.mp ab_eq_zero',
+      text: 'The two directions of an `↔`: from `P_iff_Q : P ↔ Q` you get `P_iff_Q.mp : P → Q` and `P_iff_Q.mpr : Q → P` (also written `P_iff_Q.1` and `P_iff_Q.2`). An `↔` is not itself a function: apply `P_iff_Q.mp`, not `P_iff_Q`, to a proof of `P`.',
     },
     {
       name: 'have',
-      use: 'have h : 0 < -c := neg_pos.mpr hc',
-      text: 'Proves an intermediate fact and adds it to the context as `h`, like "we have" on paper. `have h := t` lets Lean read the statement off the term `t`; `have h : P := by tac` proves `P` with tactics.',
+      use: 'have neg_c_pos : 0 < -c :=\n  neg_pos.mpr c_neg',
+      text: 'Proves an intermediate fact and adds it to the context under the name you give it, like "we have" on paper; name it for what it says. `have name := t` lets Lean read the statement off the term `t`; `have name : P := by tac` proves `P` with tactics.',
     },
     {
       name: '₀ (suffix), mul_left_cancel₀, zpow_add₀',
-      use: 'mul_left_cancel₀ ha h',
-      text: 'A `₀` marks the version for types with a zero, such as ℝ, where `0` has no inverse; it usually takes `ha : a ≠ 0`. `mul_left_cancel₀ ha : a * b = a * c → b = c`, `mul_inv_cancel₀ ha : a * a⁻¹ = 1`, `zpow_add₀ ha m n : a ^ (m + n) = a ^ m * a ^ n`.',
+      use: 'mul_left_cancel₀ a_ne_zero ab_eq_ac',
+      text: 'A `₀` marks the version for types with a zero, such as ℝ, where `0` has no inverse; it usually takes `a_ne_zero : a ≠ 0`. `mul_left_cancel₀ a_ne_zero : a * b = a * c → b = c`, `mul_inv_cancel₀ a_ne_zero : a * a⁻¹ = 1`, `zpow_add₀ a_ne_zero m n : a ^ (m + n) = a ^ m * a ^ n`.',
     },
     {
       name: 'mul_eq_zero',
-      use: 'rcases mul_eq_zero.mp h with ha | hb',
+      use: 'rcases mul_eq_zero.mp ab_eq_zero with\n  a_eq_zero | b_eq_zero',
       text: '`a * b = 0 ↔ a = 0 ∨ b = 0`. Needs a type without zero divisors: it holds in ℝ, not in `ZMod 8`.',
     },
     {
       name: 'neg_add, add_lt_add_iff_right, mul_lt_mul_of_neg_right',
-      use: '(add_lt_add_iff_right c).mpr h',
+      use: '(add_lt_add_iff_right c).mpr a_lt_b',
       text: 'Axioms and their first consequences: `neg_add a b : -(a + b) = -a + -b`; `add_lt_add_iff_right c : a + c < b + c ↔ a < b`; `mul_lt_mul_of_neg_right : b < a → c < 0 → a * c < b * c`, so a negative factor flips `<`.',
     },
     {
       name: 'neg_pos, sub_pos',
-      use: 'neg_pos.mpr hc',
+      use: 'neg_pos.mpr c_neg',
       text: '`neg_pos : 0 < -a ↔ a < 0` and `sub_pos : 0 < a - b ↔ b < a`. Use `.mpr` to turn `c < 0` into `0 < -c`, or `a < b` into `0 < b - a`.',
     },
     {
@@ -81,8 +84,8 @@ exists_nat_gt x : ∃ n : ℕ, x < ↑n`,
     },
     {
       name: '√x, Real.sq_sqrt',
-      use: 'Real.sq_sqrt hx : √x ^ 2 = x',
-      text: '`√x` is `Real.sqrt x`, typed `\\sqrt`. `Real.sq_sqrt` needs `hx : 0 ≤ x`, since for `x < 0` Mathlib sets `√x = 0`. On a numeral `norm_num` does it: `√2 ^ 2 = 2`.',
+      use: 'Real.sq_sqrt x_nonneg : √x ^ 2 = x',
+      text: '`√x` is `Real.sqrt x`, typed `\\sqrt`. `Real.sq_sqrt` needs `x_nonneg : 0 ≤ x`, since for `x < 0` Mathlib sets `√x = 0`. On a numeral `norm_num` does it: `√2 ^ 2 = 2`.',
     },
     {
       name: 'ZMod n',
@@ -91,8 +94,8 @@ exists_nat_gt x : ∃ n : ℕ, x < ↑n`,
     },
     {
       name: 'abs_lt, abs_le',
-      use: 'obtain ⟨h1, h2⟩ := abs_lt.mp h',
-      text: '`|a| < b ↔ -b < a ∧ a < b`, and the same with `≤`. Use `.mp` to unpack a bound on `|a|`; to prove one, use `.mpr ⟨h1, h2⟩` or `rw [abs_lt]` (`rw` rewrites with an `↔` as with an `=`).',
+      use: 'obtain ⟨neg_b_lt_a, a_lt_b⟩ :=\n  abs_lt.mp abs_a_lt_b',
+      text: '`|a| < b ↔ -b < a ∧ a < b`, and the same with `≤`. Use `.mp` to unpack a bound on `|a|`; to prove one, use `.mpr ⟨neg_b_lt_a, a_lt_b⟩` or `rw [abs_lt]` (`rw` rewrites with an `↔` as with an `=`).',
     },
     {
       name: 'abs_add_le',
@@ -101,8 +104,8 @@ exists_nat_gt x : ∃ n : ℕ, x < ↑n`,
     },
     {
       name: 'le_total, eq_or_ne',
-      use: 'rcases le_total a b with h | h',
-      text: '`le_total a b : a ≤ b ∨ b ≤ a` and `eq_or_ne a b : a = b ∨ a ≠ b`. With `rcases … with h | h` each makes two goals, one per case, as in "either `a = 0`, or we may divide by `a`".',
+      use: 'rcases le_total a b with a_le_b | b_le_a',
+      text: '`le_total a b : a ≤ b ∨ b ≤ a` and `eq_or_ne a b : a = b ∨ a ≠ b`. With `rcases … with a_le_b | b_le_a` (or `a_eq_b | a_ne_b`) each makes two goals, one per case, as in "either `a = 0`, or we may divide by `a`".',
     },
     {
       name: 'abs_of_nonneg, abs_of_nonpos, max_eq_left, max_eq_right',
@@ -126,33 +129,33 @@ exists_nat_gt x : ∃ n : ℕ, x < ↑n`,
     },
     {
       name: 'BddAbove, upperBounds, Set.Nonempty',
-      use: 'hU ha : a ≤ U',
-      text: '`s.Nonempty` is `∃ x, x ∈ s`. `U ∈ upperBounds s` bounds every element: `hU ha : a ≤ U`. `BddAbove s` is `(upperBounds s).Nonempty`, an `∃` that `rintro ⟨U, hU⟩` unpacks. `BddBelow`, `lowerBounds`: the mirror images.',
+      use: 'U_bounds a_mem_s : a ≤ U',
+      text: '`s.Nonempty` is `∃ x, x ∈ s`. `U ∈ upperBounds s` bounds every element: from `U_bounds : U ∈ upperBounds s` and `a_mem_s : a ∈ s`, `U_bounds a_mem_s : a ≤ U`. `BddAbove s` is `(upperBounds s).Nonempty`, an `∃` that `rintro ⟨U, U_bounds⟩` unpacks. `BddBelow`, `lowerBounds`: the mirror images.',
     },
     {
       name: 'rintro',
-      use: 'rintro ⟨U, hU⟩',
-      text: '`intro` with a pattern: assumes an `∃` or `∧` and unpacks it at once, like `intro h` then `obtain ⟨U, hU⟩ := h`.',
+      use: 'rintro ⟨U, U_bounds⟩',
+      text: '`intro` with a pattern: assumes an `∃` or `∧` and unpacks it at once, like `intro s_bdd` then `obtain ⟨U, U_bounds⟩ := s_bdd`.',
     },
     {
       name: 'le_csSup, csSup_le',
-      use: 'csSup_le hne h : sSup s ≤ a',
-      text: 'An upper bound, `le_csSup hb ha : a ≤ sSup s`, from `hb : BddAbove s` and `ha : a ∈ s`; the least one, `csSup_le hne h`, from `hne : s.Nonempty` and `h : ∀ b ∈ s, b ≤ a`. The `c` is for "conditionally complete".',
+      use: 'csSup_le s_nonempty a_bounds',
+      text: 'An upper bound, `le_csSup s_bdd a_mem_s : a ≤ sSup s`, from `s_bdd : BddAbove s` and `a_mem_s : a ∈ s`; the least one, `csSup_le s_nonempty a_bounds : sSup s ≤ a`, from `s_nonempty : s.Nonempty` and `a_bounds : ∀ b ∈ s, b ≤ a`. The `c` is for "conditionally complete".',
     },
     {
       name: 'exists_lt_of_lt_csSup',
-      use: 'exists_lt_of_lt_csSup hne',
+      use: 'exists_lt_of_lt_csSup s_nonempty',
       text: 'Approximation property: `b < sSup s → ∃ a ∈ s, b < a`, for nonempty `s`. Apply it with `b := sSup s - ε`.',
     },
     {
       name: 'csSup_union',
-      use: 'csSup_union hs sne ht tne',
+      use: 'csSup_union s_bdd s_nonempty\n  t_bdd t_nonempty',
       text: '`sSup (s ∪ t) = sSup s ⊔ sSup t` (`⊔` is `max` on ℝ), for `s` and `t` nonempty and bounded above; drop either hypothesis and junk values break it. `csInf_union` is the mirror image.',
     },
     {
       name: 'exists_nat_gt, exists_rat_btwn',
-      use: 'obtain ⟨n, hn⟩ := exists_nat_gt x',
-      text: 'Archimedes: `∃ n : ℕ, x < ↑n`; for powers, `pow_unbounded_of_one_lt x h : ∃ n, x < y ^ n` from `h : 1 < y`. Density of ℚ: from `h : x < y`, `exists_rat_btwn h : ∃ q : ℚ, x < ↑q ∧ ↑q < y`.',
+      use: 'obtain ⟨n, x_lt_n⟩ := exists_nat_gt x',
+      text: 'Archimedes: `∃ n : ℕ, x < ↑n`; for powers, `pow_unbounded_of_one_lt x one_lt_y : ∃ n, x < y ^ n` from `one_lt_y : 1 < y`. Density of ℚ: from `x_lt_y : x < y`, `exists_rat_btwn x_lt_y : ∃ q : ℚ, x < ↑q ∧ ↑q < y`.',
     },
     {
       name: '↑ (cast)',
@@ -171,8 +174,8 @@ exists_nat_gt x : ∃ n : ℕ, x < ↑n`,
     },
     {
       name: 'Set.Countable, Cardinal.not_countable_real, Function.cantor_surjective',
-      use: 'hs.union ht : (s ∪ t).Countable',
-      text: '`s.Countable`: `s` injects into ℕ, so finite sets count. `Set.countable_univ` for a countable type such as ℚ, and `Set.countable_range f` for the values of `f` on one; `Cardinal.not_countable_real : ¬ (Set.univ : Set ℝ).Countable`. Cantor: no `f : α → Set α` is onto.',
+      use: 's_countable.union t_countable',
+      text: '`s.Countable`: `s` injects into ℕ, so finite sets count. From `s_countable : s.Countable` and `t_countable : t.Countable`, `s_countable.union t_countable : (s ∪ t).Countable`. `Set.countable_univ` for a countable type such as ℚ, and `Set.countable_range f` for the values of `f` on one; `Cardinal.not_countable_real : ¬ (Set.univ : Set ℝ).Countable`. Cantor: no `f : α → Set α` is onto.',
     },
     {
       name: '⌊x⌋',
@@ -192,16 +195,21 @@ exists_nat_gt x : ∃ n : ℕ, x < ↑n`,
           title: 'Axioms are lemmas',
           text: `A first analysis course builds ℝ from axioms: field axioms for \`+\` and \`*\`, then order axioms for \`<\`. Mathlib has all of them, and their consequences, as named lemmas, so the small proofs you did by hand become single lines.
 
-Cancelling a nonzero factor is \`mul_left_cancel₀\`. The \`₀\` marks lemmas for types with a zero, such as ℝ: since \`0\` has no inverse, they usually take a hypothesis like \`ha : a ≠ 0\`. The inverse axiom itself is \`mul_inv_cancel₀ : a ≠ 0 → a * a⁻¹ = 1\`.`,
-          code: `example (a b c : ℝ) (ha : a ≠ 0)
-    (h : a * b = a * c) : b = c :=
-  mul_left_cancel₀ ha h`,
-          lean: `example (a b c : ℝ) (ha : a ≠ 0)
-    (h : a * b = a * c) : b = c :=
-  mul_left_cancel₀ ha h
+Cancelling a nonzero factor is \`mul_left_cancel₀\`. The \`₀\` marks lemmas for types with a zero, such as ℝ: since \`0\` has no inverse, they usually take a hypothesis like \`a_ne_zero : a ≠ 0\`. The inverse axiom itself is \`mul_inv_cancel₀ : a ≠ 0 → a * a⁻¹ = 1\`.`,
+          code: `example (a b c : ℝ)
+    (a_ne_zero : a ≠ 0)
+    (ab_eq_ac : a * b = a * c) :
+    b = c :=
+  mul_left_cancel₀ a_ne_zero ab_eq_ac`,
+          lean: `example (a b c : ℝ)
+    (a_ne_zero : a ≠ 0)
+    (ab_eq_ac : a * b = a * c) :
+    b = c :=
+  mul_left_cancel₀ a_ne_zero ab_eq_ac
 
-example (a : ℝ) (ha : a ≠ 0) : a * a⁻¹ = 1 :=
-  mul_inv_cancel₀ ha`,
+example (a : ℝ) (a_ne_zero : a ≠ 0) :
+    a * a⁻¹ = 1 :=
+  mul_inv_cancel₀ a_ne_zero`,
         },
         {
           id: 'u9l1-02',
@@ -215,9 +223,11 @@ example (a : ℝ) (ha : a ≠ 0) : a * a⁻¹ = 1 :=
             ['`mul_lt_mul_of_neg_right`', 'times a negative flips `<`'],
           ],
           explain: 'The names follow the usual convention: `mul_eq_zero` is about a product equal to zero, `of_neg_right` names the hypothesis that the right factor is negative, and `iff` flags an `↔`. Not every `↔` says so: `mul_eq_zero` is one too.',
-          lean: `example (a b c : ℝ) (ha : a ≠ 0)
-    (h : a * b = a * c) : b = c :=
-  mul_left_cancel₀ ha h
+          lean: `example (a b c : ℝ)
+    (a_ne_zero : a ≠ 0)
+    (ab_eq_ac : a * b = a * c) :
+    b = c :=
+  mul_left_cancel₀ a_ne_zero ab_eq_ac
 
 example (a b : ℝ) :
     a * b = 0 ↔ a = 0 ∨ b = 0 :=
@@ -230,9 +240,9 @@ example (a b c : ℝ) :
     a + c < b + c ↔ a < b :=
   add_lt_add_iff_right c
 
-example (a b c : ℝ) (h : a < b) (hc : c < 0) :
-    b * c < a * c :=
-  mul_lt_mul_of_neg_right h hc`,
+example (a b c : ℝ) (a_lt_b : a < b)
+    (c_neg : c < 0) : b * c < a * c :=
+  mul_lt_mul_of_neg_right a_lt_b c_neg`,
         },
         {
           id: 'u9l1-03',
@@ -240,20 +250,22 @@ example (a b c : ℝ) (h : a < b) (hc : c < 0) :
           prompt: 'For integer exponents `m n : ℤ`, the law of indices `a ^ (m + n) = a ^ m * a ^ n` is `zpow_add₀` in Mathlib. Which hypothesis does it take?',
           options: ['`a ≠ 0`', '`0 < a`', '`0 ≤ m` and `0 ≤ n`', 'none: it holds for every `a`'],
           answer: 0,
-          explain: 'At `0` the law fails whatever value `0⁻¹` is given (Mathlib picks `0`): `0 ^ (1 + -1) = 0 ^ 0 = 1`, but `0 ^ 1 * 0 ^ (-1) = 0 * 0⁻¹ = 0`. Hence the `₀` and the hypothesis `a ≠ 0`; from `ha : 0 < a`, pass `ha.ne\' : a ≠ 0`.',
-          lean: `example (a : ℝ) (ha : a ≠ 0) (m n : ℤ) :
+          explain: 'At `0` the law fails whatever value `0⁻¹` is given (Mathlib picks `0`): `0 ^ (1 + -1) = 0 ^ 0 = 1`, but `0 ^ 1 * 0 ^ (-1) = 0 * 0⁻¹ = 0`. Hence the `₀` and the hypothesis `a ≠ 0`; from `a_pos : 0 < a`, pass `a_pos.ne\' : a ≠ 0`.',
+          lean: `example (a : ℝ) (a_ne_zero : a ≠ 0)
+    (m n : ℤ) :
     a ^ (m + n) = a ^ m * a ^ n :=
-  zpow_add₀ ha m n
+  zpow_add₀ a_ne_zero m n
 
-example (a : ℝ) (ha : 0 < a) (m n : ℤ) :
+example (a : ℝ) (a_pos : 0 < a) (m n : ℤ) :
     a ^ (m + n) = a ^ m * a ^ n := by
-  fail_if_success exact zpow_add₀ ha m n
-  exact zpow_add₀ ha.ne' m n
+  fail_if_success exact zpow_add₀ a_pos m n
+  exact zpow_add₀ a_pos.ne' m n
 
 -- the step a ^ (k + 1) = a ^ k * a, for k : ℤ
-example (a : ℝ) (ha : a ≠ 0) (k : ℤ) :
+example (a : ℝ) (a_ne_zero : a ≠ 0)
+    (k : ℤ) :
     a ^ (k + 1) = a ^ k * a :=
-  zpow_add_one₀ ha k
+  zpow_add_one₀ a_ne_zero k
 
 -- at 0 the law is false (0 * anything = 0)
 example : (0 : ℝ) ^ ((1 : ℤ) + -1) = 1 := by
@@ -272,120 +284,149 @@ example : (0 : ℝ) ^ ((1 : ℤ) + -1) ≠
           id: 'u9l1-04',
           type: 'learn',
           title: 'Using an ↔, and have',
-          text: `Many basic facts are equivalences, such as \`mul_eq_zero : a * b = 0 ↔ a = 0 ∨ b = 0\`. A proof \`h : P ↔ Q\` is not a function; use a direction, \`h.mp : P → Q\` or \`h.mpr : Q → P\`: \`mul_eq_zero.mp h\` turns \`h : a * b = 0\` into \`a = 0 ∨ b = 0\`. Signs too: \`neg_pos : 0 < -a ↔ a < 0\`, \`sub_pos : 0 < a - b ↔ b < a\`.
+          text: `Many basic facts are equivalences, such as \`mul_eq_zero : a * b = 0 ↔ a = 0 ∨ b = 0\`. A proof \`P_iff_Q : P ↔ Q\` is not a function; use a direction, \`P_iff_Q.mp : P → Q\` or \`P_iff_Q.mpr : Q → P\`: \`mul_eq_zero.mp ab_eq_zero\` turns \`ab_eq_zero : a * b = 0\` into \`a = 0 ∨ b = 0\`. Signs too: \`neg_pos : 0 < -a ↔ a < 0\`, \`sub_pos : 0 < a - b ↔ b < a\`.
 
-The tactic \`have\` records a step, like "we have" on paper: it proves a statement and adds it to the context. Leave out the statement and Lean reads it off the term, as for \`h2\` below.`,
-          code: `example (c : ℝ) (hc : c < 0) :
+The tactic \`have\` records a step, like "we have" on paper: it proves a statement and adds it to the context, under a name that says what it proves. Leave out the statement and Lean reads it off the term, as for \`prod_pos\` below.`,
+          code: `example (c : ℝ) (c_neg : c < 0) :
     0 < c ^ 2 := by
-  have h1 : 0 < -c := neg_pos.mpr hc
-  have h2 := mul_pos h1 h1
+  have neg_c_pos : 0 < -c :=
+    neg_pos.mpr c_neg
+  have prod_pos :=
+    mul_pos neg_c_pos neg_c_pos
   linarith`,
           lean: `-- have records a step in the context
-example (c : ℝ) (hc : c < 0) :
+example (c : ℝ) (c_neg : c < 0) :
     0 < c ^ 2 := by
-  have h1 : 0 < -c := neg_pos.mpr hc
-  have h2 := mul_pos h1 h1
-  -- h2 : 0 < -c * -c
+  have neg_c_pos : 0 < -c :=
+    neg_pos.mpr c_neg
+  have prod_pos :=
+    mul_pos neg_c_pos neg_c_pos
+  -- prod_pos : 0 < -c * -c
   linarith
 
-example (a b : ℝ) (h : a * b = 0) :
+example (a b : ℝ) (ab_eq_zero : a * b = 0) :
     a = 0 ∨ b = 0 :=
-  mul_eq_zero.mp h
+  mul_eq_zero.mp ab_eq_zero
 
 example (a : ℝ) : 0 < -a ↔ a < 0 := neg_pos
 example (a b : ℝ) : 0 < a - b ↔ b < a := sub_pos
 
-example (c : ℝ) (hc : c < 0) : 0 < -c :=
-  neg_pos.mpr hc
+example (c : ℝ) (c_neg : c < 0) : 0 < -c :=
+  neg_pos.mpr c_neg
 
-example (a b : ℝ) (h : 0 < b - a) : a < b :=
-  sub_pos.mp h`,
+example (a b : ℝ) (b_sub_a_pos : 0 < b - a) :
+    a < b :=
+  sub_pos.mp b_sub_a_pos`,
         },
         {
           id: 'u9l1-05',
           type: 'choice',
-          prompt: '`add_lt_add_iff_right c : a + c < b + c ↔ a < b`. Given `h : a < b`, which term proves `a + c < b + c`?',
+          prompt: '`add_lt_add_iff_right c : a + c < b + c ↔ a < b`. Given `a_lt_b : a < b`, which term proves `a + c < b + c`?',
           options: [
-            '`(add_lt_add_iff_right c).mpr h`',
-            '`(add_lt_add_iff_right c).mp h`',
-            '`add_lt_add_iff_right c h`',
-            '`(add_lt_add_iff_right a).mpr h`',
+            '`(add_lt_add_iff_right c).mpr a_lt_b`',
+            '`(add_lt_add_iff_right c).mp a_lt_b`',
+            '`add_lt_add_iff_right c a_lt_b`',
+            '`(add_lt_add_iff_right a).mpr a_lt_b`',
           ],
           answer: 0,
-          explain: '`h` proves the right-hand side `a < b`, so you need the right-to-left direction, `.mpr`. An `↔` cannot be applied to `h` directly, and the explicit argument is the term added to both sides: with `a` you would get `a + a < b + a`.',
-          lean: `example (a b c : ℝ) (h : a < b) :
+          explain: '`a_lt_b` proves the right-hand side `a < b`, so you need the right-to-left direction, `.mpr`. An `↔` cannot be applied to `a_lt_b` directly, and the explicit argument is the term added to both sides: with `a` you would get `a + a < b + a`.',
+          lean: `example (a b c : ℝ) (a_lt_b : a < b) :
     a + c < b + c := by
-  fail_if_success exact (add_lt_add_iff_right c).mp h
-  fail_if_success exact add_lt_add_iff_right c h
-  fail_if_success exact (add_lt_add_iff_right a).mpr h
-  exact (add_lt_add_iff_right c).mpr h
+  fail_if_success
+    exact (add_lt_add_iff_right c).mp a_lt_b
+  fail_if_success
+    exact add_lt_add_iff_right c a_lt_b
+  fail_if_success
+    exact (add_lt_add_iff_right a).mpr a_lt_b
+  exact (add_lt_add_iff_right c).mpr a_lt_b
 
 -- .mp goes the other way: it cancels c
-example (a b c : ℝ) (h : a + c < b + c) :
-    a < b :=
-  (add_lt_add_iff_right c).mp h`,
+example (a b c : ℝ)
+    (sum_lt : a + c < b + c) : a < b :=
+  (add_lt_add_iff_right c).mp sum_lt`,
         },
         {
           id: 'u9l1-06',
           type: 'blank',
           prompt: 'Multiplying by a negative number reverses `<`. Prove it as on paper: `-c` and `b - a` are positive, hence so is their product.',
-          code: `example (a b c : ℝ) (h : a < b)
-    (hc : c < 0) : b * c < a * c := by
-  have h1 : 0 < -c := neg_pos.___ hc
-  have h2 : 0 < b - a := sub_pos.___ h
-  have h3 := mul_pos h1 h2
+          code: `example (a b c : ℝ) (a_lt_b : a < b)
+    (c_neg : c < 0) :
+    b * c < a * c := by
+  have neg_c_pos : 0 < -c :=
+    neg_pos.___ c_neg
+  have b_sub_a_pos : 0 < b - a :=
+    sub_pos.___ a_lt_b
+  have prod_pos :=
+    mul_pos neg_c_pos b_sub_a_pos
   linarith`,
           bank: ['mpr', 'mpr', 'mp', 'mp', '1'],
           answer: ['mpr', 'mpr'],
-          explain: '`hc : c < 0` is the right-hand side of `neg_pos`, so `.mpr` (not `.mp`, alias `.1`) gives `0 < -c`; likewise `sub_pos.mpr h : 0 < b - a`. `linarith` multiplies out `h3 : 0 < -c * (b - a)` and treats `b * c` and `a * c` as unknowns. In one step: `mul_lt_mul_of_neg_right h hc`.',
-          lean: `example (a b c : ℝ) (h : a < b)
-    (hc : c < 0) : b * c < a * c := by
-  have h1 : 0 < -c := neg_pos.mpr hc
-  have h2 : 0 < b - a := sub_pos.mpr h
-  have h3 := mul_pos h1 h2
+          explain: '`c_neg : c < 0` is the right-hand side of `neg_pos`, so `.mpr` (not `.mp`, alias `.1`) gives `0 < -c`; likewise `sub_pos.mpr a_lt_b : 0 < b - a`. `linarith` multiplies out `prod_pos : 0 < -c * (b - a)` and treats `b * c` and `a * c` as unknowns. In one step: `mul_lt_mul_of_neg_right a_lt_b c_neg`.',
+          lean: `example (a b c : ℝ) (a_lt_b : a < b)
+    (c_neg : c < 0) :
+    b * c < a * c := by
+  have neg_c_pos : 0 < -c :=
+    neg_pos.mpr c_neg
+  have b_sub_a_pos : 0 < b - a :=
+    sub_pos.mpr a_lt_b
+  have prod_pos :=
+    mul_pos neg_c_pos b_sub_a_pos
   linarith
 
-example (a b c : ℝ) (h : a < b)
-    (hc : c < 0) : b * c < a * c := by
-  fail_if_success have h1 : 0 < -c := neg_pos.mp hc
-  fail_if_success have h1 : 0 < -c := neg_pos.1 hc
-  have h1 : 0 < -c := neg_pos.mpr hc
-  fail_if_success have h2 : 0 < b - a := sub_pos.mp h
-  have h2 : 0 < b - a := sub_pos.mpr h
-  have h3 := mul_pos h1 h2
+example (a b c : ℝ) (a_lt_b : a < b)
+    (c_neg : c < 0) :
+    b * c < a * c := by
+  fail_if_success
+    have neg_c_pos : 0 < -c := neg_pos.mp c_neg
+  fail_if_success
+    have neg_c_pos : 0 < -c := neg_pos.1 c_neg
+  have neg_c_pos : 0 < -c :=
+    neg_pos.mpr c_neg
+  fail_if_success
+    have b_sub_a_pos : 0 < b - a :=
+      sub_pos.mp a_lt_b
+  have b_sub_a_pos : 0 < b - a :=
+    sub_pos.mpr a_lt_b
+  have prod_pos :=
+    mul_pos neg_c_pos b_sub_a_pos
   linarith
 
 -- the library does it in one step
-example (a b c : ℝ) (h : a < b)
-    (hc : c < 0) : b * c < a * c :=
-  mul_lt_mul_of_neg_right h hc`,
+example (a b c : ℝ) (a_lt_b : a < b)
+    (c_neg : c < 0) : b * c < a * c :=
+  mul_lt_mul_of_neg_right a_lt_b c_neg`,
         },
         {
           id: 'u9l1-07',
           type: 'order',
           prompt: 'A product is zero only if a factor is. Prove it by cancelling, as on paper; `eq_or_ne a 0 : a = 0 ∨ a ≠ 0` gives the two cases.',
-          given: `example (a b : ℝ) (h : a * b = 0) :
+          given: `example (a b : ℝ)
+    (ab_eq_zero : a * b = 0) :
     a = 0 ∨ b = 0 := by`,
           lines: [
-            '  rcases eq_or_ne a 0 with ha | ha',
+            '  rcases eq_or_ne a 0 with',
+            '    a_eq_zero | a_ne_zero',
             '  · left',
-            '    exact ha',
+            '    exact a_eq_zero',
             '  · right',
-            '    apply mul_left_cancel₀ ha',
-            '    rw [h, mul_zero]',
+            '    apply mul_left_cancel₀ a_ne_zero',
+            '    rw [ab_eq_zero, mul_zero]',
           ],
-          distractors: ['    apply mul_left_cancel₀ h', '    rw [mul_zero]'],
-          explain: 'In the second case `apply mul_left_cancel₀ ha` cancels `a`, leaving `a * b = a * 0`, and `rw [h, mul_zero]` makes both sides `0`. The cancellation lemma wants a proof of `a ≠ 0`, not the equation `h`; `rw [mul_zero]` alone leaves `a * b = 0`.',
-          lean: `example (a b : ℝ) (h : a * b = 0) :
+          distractors: ['    apply mul_left_cancel₀ ab_eq_zero', '    rw [mul_zero]'],
+          explain: 'In the second case `apply mul_left_cancel₀ a_ne_zero` cancels `a`, leaving `a * b = a * 0`, and `rw [ab_eq_zero, mul_zero]` makes both sides `0`. The cancellation lemma wants a proof of `a ≠ 0`, not the equation `ab_eq_zero`; `rw [mul_zero]` alone leaves `a * b = 0`.',
+          lean: `example (a b : ℝ)
+    (ab_eq_zero : a * b = 0) :
     a = 0 ∨ b = 0 := by
-  rcases eq_or_ne a 0 with ha | ha
+  rcases eq_or_ne a 0 with
+    a_eq_zero | a_ne_zero
   · left
-    exact ha
+    exact a_eq_zero
   · right
-    fail_if_success apply mul_left_cancel₀ h
-    apply mul_left_cancel₀ ha
+    fail_if_success
+      apply mul_left_cancel₀ ab_eq_zero
+    apply mul_left_cancel₀ a_ne_zero
     fail_if_success (rw [mul_zero]; done)
-    rw [h, mul_zero]`,
+    rw [ab_eq_zero, mul_zero]`,
         },
         {
           id: 'u9l1-08',
@@ -394,7 +435,7 @@ example (a b c : ℝ) (h : a < b)
           goal: '⊢ (1 + √2) * (√2 - 1) = 1',
           options: ['`inv_eq_of_mul_eq_one_right`', '`neg_eq_of_add_eq_zero_right`', '`mul_inv_cancel₀`', '`inv_inv`'],
           answer: 0,
-          explain: 'Inverses are unique, so to show `a⁻¹ = b` you check `a * b = 1`. Its additive twin `neg_eq_of_add_eq_zero_right` is how `neg_add` is proved on paper. To finish, `ring` is not enough, as it treats `√2` as an unknown: add `have h : √2 ^ 2 = 2 := by norm_num`, then `linarith`.',
+          explain: 'Inverses are unique, so to show `a⁻¹ = b` you check `a * b = 1`. Its additive twin `neg_eq_of_add_eq_zero_right` is how `neg_add` is proved on paper. To finish, `ring` is not enough, as it treats `√2` as an unknown: add `have sqrt_two_sq : √2 ^ 2 = 2 := by norm_num`, then `linarith`.',
           lean: `-- √2 is notation for Real.sqrt 2
 example : √2 = Real.sqrt 2 := rfl
 
@@ -405,7 +446,7 @@ example : (1 + √2)⁻¹ = √2 - 1 := by
   apply inv_eq_of_mul_eq_one_right
   -- ⊢ (1 + √2) * (√2 - 1) = 1
   fail_if_success (ring; done)
-  have h : √2 ^ 2 = 2 := by norm_num
+  have sqrt_two_sq : √2 ^ 2 = 2 := by norm_num
   linarith
 
 -- the additive twin: -(a + b) = -a + -b
@@ -459,10 +500,11 @@ example : ((3 : ZMod 8) - 1, (3 : ZMod 8) + 1) =
 -- these steps are fine in ZMod 8
 example (x : ZMod 8) :
     x ^ 2 - 1 = (x - 1) * (x + 1) := by ring
-example (x : ZMod 8) (h : x ^ 2 = 1) :
-    x ^ 2 - 1 = 0 := sub_eq_zero.mpr h
-example (x : ZMod 8) (h : x - 1 = 0) :
-    x = 1 := sub_eq_zero.mp h
+example (x : ZMod 8) (x_sq_eq_one : x ^ 2 = 1) :
+    x ^ 2 - 1 = 0 := sub_eq_zero.mpr x_sq_eq_one
+example (x : ZMod 8)
+    (x_sub_one_eq_zero : x - 1 = 0) :
+    x = 1 := sub_eq_zero.mp x_sub_one_eq_zero
 
 -- this one is false there
 example : ¬ ∀ a b : ZMod 8,
@@ -524,7 +566,8 @@ example : (2 : ZMod 8) * 4 = 0 := by decide
 
 -- Mathlib's Field (ZMod 7) needs "7 is prime"
 example : Field (ZMod 7) := by
-  have : Fact (Nat.Prime 7) := ⟨by decide⟩
+  have seven_prime : Fact (Nat.Prime 7) :=
+    ⟨by decide⟩
   infer_instance`,
         },
         {
@@ -558,19 +601,22 @@ example : (3 : ZMod 7) * 5 = 1 := by decide
 
 \`abs_lt : |a| < b ↔ -b < a ∧ a < b\`, and its twin \`abs_le\` with \`≤\`.
 
-So a bound on \`|a|\` is two linear inequalities, ready for \`linarith\`. To prove a bound, \`abs_lt.mpr ⟨h1, h2⟩\` works, and so does \`rw [abs_lt]\`: \`rw\` rewrites with an \`↔\` as it does with an \`=\`. Products split too: \`abs_mul a b : |a * b| = |a| * |b|\`.`,
-          code: `example (x : ℝ) (h : |x| ≤ 1) :
+So a bound on \`|a|\` is two linear inequalities, ready for \`linarith\`. To prove a bound, \`abs_lt.mpr ⟨neg_b_lt_a, a_lt_b⟩\` works, and so does \`rw [abs_lt]\`: \`rw\` rewrites with an \`↔\` as it does with an \`=\`. Products split too: \`abs_mul a b : |a * b| = |a| * |b|\`.`,
+          code: `example (x : ℝ)
+    (abs_x_le_one : |x| ≤ 1) :
     -1 ≤ x ∧ x ≤ 1 :=
-  abs_le.mp h`,
-          lean: `example (x : ℝ) (h : |x| ≤ 1) :
+  abs_le.mp abs_x_le_one`,
+          lean: `example (x : ℝ)
+    (abs_x_le_one : |x| ≤ 1) :
     -1 ≤ x ∧ x ≤ 1 :=
-  abs_le.mp h
+  abs_le.mp abs_x_le_one
 
-example (a b : ℝ) (h1 : -b < a) (h2 : a < b) :
-    |a| < b :=
-  abs_lt.mpr ⟨h1, h2⟩
+example (a b : ℝ) (neg_b_lt_a : -b < a)
+    (a_lt_b : a < b) : |a| < b :=
+  abs_lt.mpr ⟨neg_b_lt_a, a_lt_b⟩
 
-example (x : ℝ) (h1 : 0 < x) (h2 : x < 2) :
+example (x : ℝ) (x_pos : 0 < x)
+    (x_lt_two : x < 2) :
     |x - 1| < 1 := by
   rw [abs_lt]
   constructor <;> linarith
@@ -611,33 +657,49 @@ example (a : ℝ) : 0 ≤ |a| :=
           id: 'u9l2-03',
           type: 'blank',
           prompt: 'From `|x - 1| < 2`, deduce `-1 < x ∧ x < 3`: unpack the modulus into two linear inequalities. In the last line, `t <;> s` runs `s` on every goal that `t` leaves.',
-          code: `example (x : ℝ) (h : |x - 1| < 2) :
+          code: `example (x : ℝ)
+    (dist_lt_two : |x - 1| < 2) :
     -1 < x ∧ x < 3 := by
-  obtain ⟨h1, h2⟩ := ___ h
+  obtain ⟨lower, upper⟩ :=
+    ___ dist_lt_two
   constructor <;> linarith`,
           bank: ['abs_lt.mp', 'abs_lt.mpr', 'abs_le.mp', 'abs_lt', 'abs_sub_comm'],
           answer: ['abs_lt.mp'],
-          explain: '`abs_lt.mp h` turns `|x - 1| < 2` into `-2 < x - 1 ∧ x - 1 < 2`, which `obtain` splits for `linarith`. `.mpr` runs the other way, `abs_le` is about `≤`, and bare `abs_lt` is an `↔`, which cannot be applied to `h`.',
-          lean: `example (x : ℝ) (h : |x - 1| < 2) :
+          explain: '`abs_lt.mp dist_lt_two` turns `|x - 1| < 2` into `-2 < x - 1 ∧ x - 1 < 2`, which `obtain` splits into the bounds `lower` and `upper` for `linarith`. `.mpr` runs the other way, `abs_le` is about `≤`, and bare `abs_lt` is an `↔`, which cannot be applied to `dist_lt_two`.',
+          lean: `example (x : ℝ)
+    (dist_lt_two : |x - 1| < 2) :
     -1 < x ∧ x < 3 := by
-  obtain ⟨h1, h2⟩ := abs_lt.mp h
+  obtain ⟨lower, upper⟩ :=
+    abs_lt.mp dist_lt_two
+  -- lower : -2 < x - 1
+  -- upper : x - 1 < 2
   constructor <;> linarith
 
-example (x : ℝ) (h : |x - 1| < 2) :
+example (x : ℝ)
+    (dist_lt_two : |x - 1| < 2) :
     -1 < x ∧ x < 3 := by
-  fail_if_success obtain ⟨h1, h2⟩ := abs_lt.mpr h
-  fail_if_success obtain ⟨h1, h2⟩ := abs_le.mp h
-  fail_if_success obtain ⟨h1, h2⟩ := abs_lt h
-  fail_if_success obtain ⟨h1, h2⟩ := abs_sub_comm h
-  obtain ⟨h1, h2⟩ := abs_lt.mp h
+  fail_if_success
+    obtain ⟨lower, upper⟩ :=
+      abs_lt.mpr dist_lt_two
+  fail_if_success
+    obtain ⟨lower, upper⟩ :=
+      abs_le.mp dist_lt_two
+  fail_if_success
+    obtain ⟨lower, upper⟩ :=
+      abs_lt dist_lt_two
+  fail_if_success
+    obtain ⟨lower, upper⟩ :=
+      abs_sub_comm dist_lt_two
+  obtain ⟨lower, upper⟩ :=
+    abs_lt.mp dist_lt_two
   constructor <;> linarith`,
         },
         {
           id: 'u9l2-04',
           type: 'choice',
           prompt: 'Now the converse: to prove a bound on a modulus, rewrite it away. Which goal is left after `rw [abs_lt]`?',
-          code: `example (x : ℝ) (h0 : 0 < x)
-    (h2 : x < 2) :
+          code: `example (x : ℝ) (x_pos : 0 < x)
+    (x_lt_two : x < 2) :
     |x - 1| < 1 := by
   rw [abs_lt]`,
           options: [
@@ -647,9 +709,9 @@ example (x : ℝ) (h : |x - 1| < 2) :
             '`0 < x ∧ x < 2`',
           ],
           answer: 0,
-          explain: '`rw` replaces `|a| < b` by the right side of `abs_lt`, with `a := x - 1` and `b := 1`. Both inequalities are needed, hence `∧`, and both are linear, so `constructor <;> linarith` finishes from `h0` and `h2`.',
-          lean: `example (x : ℝ) (h0 : 0 < x)
-    (h2 : x < 2) :
+          explain: '`rw` replaces `|a| < b` by the right side of `abs_lt`, with `a := x - 1` and `b := 1`. Both inequalities are needed, hence `∧`, and both are linear, so `constructor <;> linarith` finishes from `x_pos` and `x_lt_two`.',
+          lean: `example (x : ℝ) (x_pos : 0 < x)
+    (x_lt_two : x < 2) :
     |x - 1| < 1 := by
   rw [abs_lt]
   fail_if_success
@@ -701,29 +763,32 @@ example : |(1 : ℝ) + -1| ≠ |(1 : ℝ)| + |(-1 : ℝ)| := by
 -- the other three answers are wrong
 example : ¬ ∀ a b : ℝ,
     (|a + b| = |a| + |b| ↔ 0 ≤ a ∧ 0 ≤ b) := by
-  intro h
-  have := (h (-1) (-2)).mp (by norm_num)
-  norm_num at this
+  intro eq_iff_nonneg
+  have both_nonneg :=
+    (eq_iff_nonneg (-1) (-2)).mp (by norm_num)
+  norm_num at both_nonneg
 
 -- a < 0 ∧ b < 0 misses a = 0, b = -1
 example : ¬ ∀ a b : ℝ,
     (|a + b| = |a| + |b| ↔
       0 ≤ a ∧ 0 ≤ b ∨ a < 0 ∧ b < 0) := by
-  intro h
-  have := (h 0 (-1)).mp (by norm_num)
-  norm_num at this
+  intro eq_iff_signs
+  have same_signs :=
+    (eq_iff_signs 0 (-1)).mp (by norm_num)
+  norm_num at same_signs
 
 example : ¬ ∀ a b : ℝ,
     (|a + b| = |a| + |b| ↔ 0 ≤ a + b) := by
-  intro h
-  have := (h 2 (-1)).mpr (by norm_num)
-  norm_num at this`,
+  intro eq_iff_sum_nonneg
+  have abs_eq :=
+    (eq_iff_sum_nonneg 2 (-1)).mpr (by norm_num)
+  norm_num at abs_eq`,
         },
         {
           id: 'u9l2-07',
           type: 'learn',
           title: 'Splitting into cases',
-          text: `On paper you remove a modulus or a maximum by cases. In Lean, \`le_total a b : a ≤ b ∨ b ≤ a\`, and \`rcases le_total a b with h | h\` turns one goal into two. In each case, rewrite with the lemma whose hypothesis you now hold:
+          text: `On paper you remove a modulus or a maximum by cases. In Lean, \`le_total a b : a ≤ b ∨ b ≤ a\`, and \`rcases le_total a b with a_le_b | b_le_a\` turns one goal into two, naming the hypothesis of each case. In each case, rewrite with the lemma whose hypothesis you now hold:
 
 \`max_eq_left : b ≤ a → max a b = a\`, \`max_eq_right : a ≤ b → max a b = b\`, \`abs_of_nonneg : 0 ≤ a → |a| = a\`, \`abs_of_nonpos : a ≤ 0 → |a| = -a\`.
 
@@ -731,24 +796,26 @@ Inside \`rw\`, a sign condition can be proved on the spot: \`rw [abs_of_nonneg (
           code: `example (a b : ℝ) :
     max a b =
       (a + b) / 2 + |a - b| / 2 := by
-  rcases le_total a b with h | h`,
+  rcases le_total a b with
+    a_le_b | b_le_a`,
           goal: `case inl
 a b : ℝ
-h : a ≤ b
+a_le_b : a ≤ b
 ⊢ max a b = (a + b) / 2 + |a - b| / 2
 
 case inr
 a b : ℝ
-h : b ≤ a
+b_le_a : b ≤ a
 ⊢ max a b = (a + b) / 2 + |a - b| / 2`,
           lean: `example (a b : ℝ) :
     max a b =
       (a + b) / 2 + |a - b| / 2 := by
-  rcases le_total a b with h | h
-  · rw [max_eq_right h]
+  rcases le_total a b with
+    a_le_b | b_le_a
+  · rw [max_eq_right a_le_b]
     rw [abs_of_nonpos (by linarith)]
     ring
-  · rw [max_eq_left h]
+  · rw [max_eq_left b_le_a]
     rw [abs_of_nonneg (by linarith)]
     ring`,
         },
@@ -759,36 +826,39 @@ h : b ≤ a
           code: `example (a b : ℝ) :
     max a b =
       (a + b) / 2 + |a - b| / 2 := by
-  rcases ___ a b with h | h
-  · rw [___ h]
+  rcases ___ a b with
+    a_le_b | b_le_a
+  · rw [___ a_le_b]
     rw [abs_of_nonpos (by linarith)]
     ring
-  · rw [max_eq_left h]
+  · rw [max_eq_left b_le_a]
     rw [___ (by linarith)]
     ring`,
           bank: ['le_total', 'max_eq_right', 'abs_of_nonneg', 'max_eq_left', 'abs_of_nonpos', 'le_refl'],
           answer: ['le_total', 'max_eq_right', 'abs_of_nonneg'],
-          explain: 'With `h : a ≤ b` the maximum is `b`, so `max_eq_right`; with `h : b ≤ a`, `a - b` is nonnegative, so `abs_of_nonneg`, and `linarith` proves `0 ≤ a - b` from `h`. Picking the lemma whose hypothesis you hold is the whole art; `ring` does the rest.',
+          explain: 'With `a_le_b : a ≤ b` the maximum is `b`, so `max_eq_right`; with `b_le_a : b ≤ a`, `a - b` is nonnegative, so `abs_of_nonneg`, and `linarith` proves `0 ≤ a - b` from `b_le_a`. Picking the lemma whose hypothesis you hold is the whole art; `ring` does the rest.',
           lean: `example (a b : ℝ) :
     max a b =
       (a + b) / 2 + |a - b| / 2 := by
-  rcases le_total a b with h | h
-  · rw [max_eq_right h]
+  rcases le_total a b with
+    a_le_b | b_le_a
+  · rw [max_eq_right a_le_b]
     rw [abs_of_nonpos (by linarith)]
     ring
-  · rw [max_eq_left h]
+  · rw [max_eq_left b_le_a]
     rw [abs_of_nonneg (by linarith)]
     ring
 
 example (a b : ℝ) :
     max a b =
       (a + b) / 2 + |a - b| / 2 := by
-  rcases le_total a b with h | h
-  · fail_if_success rw [max_eq_left h]
-    rw [max_eq_right h]
+  rcases le_total a b with
+    a_le_b | b_le_a
+  · fail_if_success rw [max_eq_left a_le_b]
+    rw [max_eq_right a_le_b]
     rw [abs_of_nonpos (by linarith)]
     ring
-  · rw [max_eq_left h]
+  · rw [max_eq_left b_le_a]
     fail_if_success rw [abs_of_nonpos (by linarith)]
     rw [abs_of_nonneg (by linarith)]
     ring`,
@@ -797,34 +867,35 @@ example (a b : ℝ) :
           id: 'u9l2-09',
           type: 'order',
           prompt: 'For `-2 ≤ x` and `x ≤ 1`, `|x + 2| = x + 2` and `|x - 1| = 1 - x`, so the sum is `3` and `4 < |x + 2| + |x - 1|` has no solution there. Put the proof in order.',
-          given: `example (x : ℝ) (h1 : -2 ≤ x)
-    (h2 : x ≤ 1) :
+          given: `example (x : ℝ) (neg_two_le_x : -2 ≤ x)
+    (x_le_one : x ≤ 1) :
     ¬(4 < |x + 2| + |x - 1|) := by`,
           lines: ['  rw [abs_of_nonneg (by linarith)]', '  rw [abs_of_nonpos (by linarith)]', '  linarith'],
-          distractors: ['  rw [abs_of_nonneg h1]', '  rw [abs_of_nonpos h2]'],
-          explain: '`rw` rewrites the first `|_|` it meets, `|x + 2|`, so `abs_of_nonneg` goes first. That leaves `¬4 < x + 2 + -(x - 1)`, that is `¬4 < 3`, and `linarith` proves a negated inequality as it stands. `h1` is no sign condition: it says `-2 ≤ x`, not `0 ≤ x + 2`.',
-          lean: `example (x : ℝ) (h1 : -2 ≤ x)
-    (h2 : x ≤ 1) :
+          distractors: ['  rw [abs_of_nonneg neg_two_le_x]', '  rw [abs_of_nonpos x_le_one]'],
+          explain: '`rw` rewrites the first `|_|` it meets, `|x + 2|`, so `abs_of_nonneg` goes first. That leaves `¬4 < x + 2 + -(x - 1)`, that is `¬4 < 3`, and `linarith` proves a negated inequality as it stands. `neg_two_le_x` is no sign condition: it says `-2 ≤ x`, not `0 ≤ x + 2`.',
+          lean: `example (x : ℝ) (neg_two_le_x : -2 ≤ x)
+    (x_le_one : x ≤ 1) :
     ¬(4 < |x + 2| + |x - 1|) := by
   rw [abs_of_nonneg (by linarith)]
   rw [abs_of_nonpos (by linarith)]
   linarith
 
 -- after both rewrites
-example (x : ℝ) (h1 : -2 ≤ x)
-    (h2 : x ≤ 1) :
+example (x : ℝ) (neg_two_le_x : -2 ≤ x)
+    (x_le_one : x ≤ 1) :
     ¬(4 < |x + 2| + |x - 1|) := by
   rw [abs_of_nonneg (by linarith)]
   rw [abs_of_nonpos (by linarith)]
   guard_target = ¬4 < x + 2 + -(x - 1)
   linarith
 
-example (x : ℝ) (h1 : -2 ≤ x)
-    (h2 : x ≤ 1) :
+example (x : ℝ) (neg_two_le_x : -2 ≤ x)
+    (x_le_one : x ≤ 1) :
     ¬(4 < |x + 2| + |x - 1|) := by
   fail_if_success linarith
-  fail_if_success rw [abs_of_nonneg h1]
-  fail_if_success rw [abs_of_nonpos h2]
+  fail_if_success
+    rw [abs_of_nonneg neg_two_le_x]
+  fail_if_success rw [abs_of_nonpos x_le_one]
   fail_if_success rw [abs_of_nonpos (by linarith)]
   rw [abs_of_nonneg (by linarith)]
   rw [abs_of_nonpos (by linarith)]
@@ -848,7 +919,7 @@ example (x : ℝ) (h1 : -2 ≤ x)
 -- no Decidable instance for every n
 example : True := by
   fail_if_success
-    have : ∀ n : ℕ, n ^ 3 ≤ 4 * 2 ^ n := by
+    have cube_le : ∀ n : ℕ, n ^ 3 ≤ 4 * 2 ^ n := by
       decide
   trivial
 
@@ -874,29 +945,31 @@ example : ¬ ∀ n < 20, n ^ 3 ≤ 2 * 2 ^ n := by
         {
           id: 'u9l2-11',
           type: 'blank',
-          prompt: 'Bernoulli: `one_add_mul_le_pow : -2 ≤ a → ∀ n : ℕ, 1 + n * a ≤ (1 + a) ^ n`. You have the usual hypothesis `hx : -1 ≤ x`. Fill the gap.',
-          code: `example (x : ℝ) (hx : -1 ≤ x)
+          prompt: 'Bernoulli: `one_add_mul_le_pow : -2 ≤ a → ∀ n : ℕ, 1 + n * a ≤ (1 + a) ^ n`. You have the usual hypothesis `neg_one_le_x : -1 ≤ x`. Fill the gap.',
+          code: `example (x : ℝ) (neg_one_le_x : -1 ≤ x)
     (n : ℕ) :
     1 + n * x ≤ (1 + x) ^ n :=
   one_add_mul_le_pow ___ n`,
-          bank: ['(by linarith)', 'hx', '(by positivity)', '(by norm_num)', '(by omega)'],
+          bank: ['(by linarith)', 'neg_one_le_x', '(by positivity)', '(by norm_num)', '(by omega)'],
           answer: ['(by linarith)'],
-          explain: 'Mathlib\'s version needs only `-2 ≤ x`, so `hx` has the wrong type, but `(by linarith)` proves `-2 ≤ x` from it on the spot; `norm_num` ignores hypotheses, `positivity` proves sign goals, `omega` stays in ℕ and ℤ. (`n * x` is `↑n * x`: Lean casts `n` into ℝ itself.)',
-          lean: `example (x : ℝ) (hx : -1 ≤ x)
+          explain: 'Mathlib\'s version needs only `-2 ≤ x`, so `neg_one_le_x` has the wrong type, but `(by linarith)` proves `-2 ≤ x` from it on the spot; `norm_num` ignores hypotheses, `positivity` proves sign goals, `omega` stays in ℕ and ℤ. (`n * x` is `↑n * x`: Lean casts `n` into ℝ itself.)',
+          lean: `example (x : ℝ) (neg_one_le_x : -1 ≤ x)
     (n : ℕ) :
     1 + n * x ≤ (1 + x) ^ n :=
   one_add_mul_le_pow (by linarith) n
 
-example (x : ℝ) (hx : -1 ≤ x)
+example (x : ℝ) (neg_one_le_x : -1 ≤ x)
     (n : ℕ) :
     1 + n * x ≤ (1 + x) ^ n := by
-  fail_if_success exact one_add_mul_le_pow hx n
+  fail_if_success
+    exact one_add_mul_le_pow neg_one_le_x n
   fail_if_success exact one_add_mul_le_pow (by positivity) n
   fail_if_success exact one_add_mul_le_pow (by omega) n
   exact one_add_mul_le_pow (by linarith) n
 
--- norm_num does not use hx
-example (x : ℝ) (hx : -1 ≤ x) : -2 ≤ x := by
+-- norm_num does not use neg_one_le_x
+example (x : ℝ) (neg_one_le_x : -1 ≤ x) :
+    -2 ≤ x := by
   fail_if_success (norm_num; done)
   linarith`,
         },
@@ -919,15 +992,15 @@ The theorems carry the conditions instead: \`BddAbove s\` (some real bounds \`s\
 csSup_le : s.Nonempty →
     (∀ b ∈ s, b ≤ a) → sSup s ≤ a`,
           lean: `example (s : Set ℝ) (a : ℝ)
-    (hb : BddAbove s) (ha : a ∈ s) :
+    (s_bdd : BddAbove s) (a_mem_s : a ∈ s) :
     a ≤ sSup s :=
-  le_csSup hb ha
+  le_csSup s_bdd a_mem_s
 
 example (s : Set ℝ) (a : ℝ)
-    (hne : s.Nonempty)
-    (h : ∀ b ∈ s, b ≤ a) :
+    (s_nonempty : s.Nonempty)
+    (a_bounds : ∀ b ∈ s, b ≤ a) :
     sSup s ≤ a :=
-  csSup_le hne h`,
+  csSup_le s_nonempty a_bounds`,
         },
         {
           id: 'u9l3-02',
@@ -957,11 +1030,11 @@ example : sSup (∅ : Set ℝ) = 0 :=
 -- An unbounded set gets the same junk value.
 example : sSup {x : ℝ | 0 < x} = 0 := by
   apply Real.sSup_of_not_bddAbove
-  rintro ⟨U, hU⟩
-  have h1 : (1 : ℝ) ≤ U :=
-    hU (show (0 : ℝ) < 1 by norm_num)
-  have h2 : U + 1 ≤ U :=
-    hU (show (0 : ℝ) < U + 1 by linarith)
+  rintro ⟨U, U_bounds⟩
+  have one_le_U : (1 : ℝ) ≤ U :=
+    U_bounds (show (0 : ℝ) < 1 by norm_num)
+  have U_add_one_le_U : U + 1 ≤ U :=
+    U_bounds (show (0 : ℝ) < U + 1 by linarith)
   linarith`,
         },
         {
@@ -991,26 +1064,28 @@ example : sSup (∅ : Set ℝ) ≤ 0 := by
 
 -- The real lemma needs s.Nonempty.
 example (s : Set ℝ) (a : ℝ)
-    (hne : s.Nonempty)
-    (h : ∀ b ∈ s, b ≤ a) :
+    (s_nonempty : s.Nonempty)
+    (a_bounds : ∀ b ∈ s, b ≤ a) :
     sSup s ≤ a :=
-  csSup_le hne h`,
+  csSup_le s_nonempty a_bounds`,
         },
         {
           id: 'u9l3-05',
           type: 'choice',
-          prompt: '`exists_lt_of_lt_csSup hne : b < sSup s → ∃ a ∈ s, b < a` is the approximation property. Which goal does the `apply` leave?',
-          code: `example (s : Set ℝ) (hne : s.Nonempty)
-    (ε : ℝ) (hε : 0 < ε) :
+          prompt: '`exists_lt_of_lt_csSup s_nonempty : b < sSup s → ∃ a ∈ s, b < a` is the approximation property. Which goal does the `apply` leave?',
+          code: `example (s : Set ℝ)
+    (s_nonempty : s.Nonempty)
+    (ε : ℝ) (ε_pos : 0 < ε) :
     ∃ a ∈ s, sSup s - ε < a := by
-  apply exists_lt_of_lt_csSup hne`,
+  apply exists_lt_of_lt_csSup s_nonempty`,
           options: ['`sSup s - ε < sSup s`', '`∃ a ∈ s, sSup s - ε < a`', '`BddAbove s`', '`0 < ε`'],
           answer: 0,
-          explain: '`apply` matches the conclusion `∃ a ∈ s, b < a` with the goal, so `b` becomes `sSup s - ε`, and leaves the premise; `linarith` finishes from `hε`. No `BddAbove s` is needed: if `s` is unbounded, elements above `b` exist anyway.',
-          lean: `example (s : Set ℝ) (hne : s.Nonempty)
-    (ε : ℝ) (hε : 0 < ε) :
+          explain: '`apply` matches the conclusion `∃ a ∈ s, b < a` with the goal, so `b` becomes `sSup s - ε`, and leaves the premise; `linarith` finishes from `ε_pos`. No `BddAbove s` is needed: if `s` is unbounded, elements above `b` exist anyway.',
+          lean: `example (s : Set ℝ)
+    (s_nonempty : s.Nonempty)
+    (ε : ℝ) (ε_pos : 0 < ε) :
     ∃ a ∈ s, sSup s - ε < a := by
-  apply exists_lt_of_lt_csSup hne
+  apply exists_lt_of_lt_csSup s_nonempty
   -- ⊢ sSup s - ε < sSup s
   linarith`,
         },
@@ -1022,7 +1097,7 @@ example (s : Set ℝ) (a : ℝ)
 
 The density of ℚ, \`exists_rat_btwn\`, casts a rational into ℝ in the same way.
 
-\`BddAbove s\` is an \`∃\` (some \`U\` bounds \`s\`). To refute it, \`rintro ⟨U, hU⟩\` assumes it and unpacks it at once, like \`intro h\` then \`obtain ⟨U, hU⟩ := h\`.`,
+\`BddAbove s\` is an \`∃\` (some \`U\` bounds \`s\`). To refute it, \`rintro ⟨U, U_bounds⟩\` assumes it and unpacks it at once, like \`intro s_bdd\` then \`obtain ⟨U, U_bounds⟩ := s_bdd\`.`,
           code: `exists_nat_gt (x : ℝ) :
     ∃ n : ℕ, x < ↑n
 exists_rat_btwn : x < y →
@@ -1030,68 +1105,68 @@ exists_rat_btwn : x < y →
           lean: `example (x : ℝ) : ∃ n : ℕ, x < n :=
   exists_nat_gt x
 
-example (x y : ℝ) (h : x < y) :
+example (x y : ℝ) (x_lt_y : x < y) :
     ∃ q : ℚ, x < q ∧ (q : ℝ) < y :=
-  exists_rat_btwn h`,
+  exists_rat_btwn x_lt_y`,
         },
         {
           id: 'u9l3-07',
           type: 'order',
-          prompt: 'Order the proof that ℕ is not bounded above in ℝ. `Set.range f` is the set of values of `f`, and `hU ⟨n, rfl⟩` applies the bound `U` to the value at `n`.',
+          prompt: 'Order the proof that ℕ is not bounded above in ℝ. `Set.range f` is the set of values of `f`, and `U_bounds ⟨n, rfl⟩` applies the bound `U` to the value at `n`.',
           given: `example : ¬ BddAbove (Set.range
     (fun n : ℕ ↦ (n : ℝ))) := by`,
-          lines: ['  rintro ⟨U, hU⟩', '  obtain ⟨n, hn⟩ := exists_nat_gt U', '  have h := hU ⟨n, rfl⟩', '  linarith'],
-          distractors: ['  intro U hU', '  have h := hU n'],
-          explain: '`BddAbove s` is an `∃`, so `rintro ⟨U, hU⟩` unpacks it where `intro U hU` cannot. Then `hn : U < ↑n` clashes with `h : (fun n => ↑n) n ≤ U`, which `linarith` reads as `↑n ≤ U`. For `2 ^ n`, `pow_unbounded_of_one_lt` plays the part of `exists_nat_gt`.',
+          lines: ['  rintro ⟨U, U_bounds⟩', '  obtain ⟨n, U_lt_n⟩ := exists_nat_gt U', '  have n_le_U := U_bounds ⟨n, rfl⟩', '  linarith'],
+          distractors: ['  intro U U_bounds', '  have n_le_U := U_bounds n'],
+          explain: '`BddAbove s` is an `∃`, so `rintro ⟨U, U_bounds⟩` unpacks it where `intro U U_bounds` cannot. Then `U_lt_n : U < ↑n` clashes with `n_le_U : (fun n => ↑n) n ≤ U`, which `linarith` reads as `↑n ≤ U`. For `2 ^ n`, `pow_unbounded_of_one_lt` plays the part of `exists_nat_gt`.',
           lean: `example : ¬ BddAbove (Set.range
     (fun n : ℕ ↦ (n : ℝ))) := by
-  rintro ⟨U, hU⟩
-  obtain ⟨n, hn⟩ := exists_nat_gt U
-  have h := hU ⟨n, rfl⟩
+  rintro ⟨U, U_bounds⟩
+  obtain ⟨n, U_lt_n⟩ := exists_nat_gt U
+  have n_le_U := U_bounds ⟨n, rfl⟩
   linarith
 
 -- The same proof for 2 ^ n.
 example : ¬ BddAbove (Set.range
     (fun n : ℕ ↦ (2 : ℝ) ^ n)) := by
-  rintro ⟨U, hU⟩
-  obtain ⟨n, hn⟩ :=
+  rintro ⟨U, U_bounds⟩
+  obtain ⟨n, U_lt_pow⟩ :=
     pow_unbounded_of_one_lt U one_lt_two
-  have h := hU ⟨n, rfl⟩
+  have pow_le_U := U_bounds ⟨n, rfl⟩
   linarith
 
 example : ¬ BddAbove (Set.range
     (fun n : ℕ ↦ (n : ℝ))) := by
-  fail_if_success intro U hU
-  rintro ⟨U, hU⟩
-  obtain ⟨n, hn⟩ := exists_nat_gt U
-  fail_if_success have h := hU n
-  have h := hU ⟨n, rfl⟩
+  fail_if_success intro U U_bounds
+  rintro ⟨U, U_bounds⟩
+  obtain ⟨n, U_lt_n⟩ := exists_nat_gt U
+  fail_if_success have n_le_U := U_bounds n
+  have n_le_U := U_bounds ⟨n, rfl⟩
   linarith`,
         },
         {
           id: 'u9l3-08',
           type: 'choice',
-          prompt: 'For reals `a < b`, which hypothesis does this `obtain` call `hq1`?',
-          code: `example (a b : ℝ) (h : a < b) :
+          prompt: 'For reals `a < b`, which hypothesis does this `obtain` call `lower`?',
+          code: `example (a b : ℝ) (a_lt_b : a < b) :
     ∃ q : ℚ, a < q ∧ (q : ℝ) < b := by
-  obtain ⟨q, hq1, hq2⟩ :=
-    exists_rat_btwn h`,
-          options: ['`hq1 : a < ↑q`', '`hq1 : ↑a < q`', '`hq1 : a < ↑q ∧ ↑q < b`', '`hq1 : a < b`'],
+  obtain ⟨q, lower, upper⟩ :=
+    exists_rat_btwn a_lt_b`,
+          options: ['`lower : a < ↑q`', '`lower : ↑a < q`', '`lower : a < ↑q ∧ ↑q < b`', '`lower : a < b`'],
           answer: 0,
-          explain: 'The rational `q` is cast into ℝ, never the other way: there is no cast from ℝ to ℚ. The pattern `⟨q, hq1, hq2⟩` splits the `∃` and then the `∧`, so `hq1 : a < ↑q` and `hq2 : ↑q < b`: a rational in the open interval (a, b).',
-          lean: `example (a b : ℝ) (h : a < b) :
+          explain: 'The rational `q` is cast into ℝ, never the other way: there is no cast from ℝ to ℚ. The pattern `⟨q, lower, upper⟩` splits the `∃` and then the `∧`, so `lower : a < ↑q` and `upper : ↑q < b`, the two bounds on `q`: a rational in the open interval (a, b).',
+          lean: `example (a b : ℝ) (a_lt_b : a < b) :
     ∃ q : ℚ, a < q ∧ (q : ℝ) < b := by
-  obtain ⟨q, hq1, hq2⟩ :=
-    exists_rat_btwn h
-  -- hq1 : a < ↑q
-  -- hq2 : ↑q < b
-  exact ⟨q, hq1, hq2⟩`,
+  obtain ⟨q, lower, upper⟩ :=
+    exists_rat_btwn a_lt_b
+  -- lower : a < ↑q
+  -- upper : ↑q < b
+  exact ⟨q, lower, upper⟩`,
         },
         {
           id: 'u9l3-09',
           type: 'learn',
           title: 'Countable sets',
-          text: `\`s.Countable\` says the set \`s\` injects into ℕ, so finite sets count as countable too. \`Set.univ\` is the set of all elements of a type. For ℚ it is countable, \`Set.countable_univ\`; for ℝ it is not, \`Cardinal.not_countable_real\`. A union of two countable sets is countable, \`hs.union ht\`.
+          text: `\`s.Countable\` says the set \`s\` injects into ℕ, so finite sets count as countable too. \`Set.univ\` is the set of all elements of a type. For ℚ it is countable, \`Set.countable_univ\`; for ℝ it is not, \`Cardinal.not_countable_real\`. A union of two countable sets is countable, \`s_countable.union t_countable\`.
 
 The complement of \`s\` is written \`sᶜ\` (type \`\\compl\`).`,
           code: `Set.countable_univ :
@@ -1107,9 +1182,11 @@ Set.Countable.union :
 example : ¬ (Set.univ : Set ℝ).Countable :=
   Cardinal.not_countable_real
 
-example (s t : Set ℝ) (hs : s.Countable)
-    (ht : t.Countable) : (s ∪ t).Countable :=
-  hs.union ht
+example (s t : Set ℝ)
+    (s_countable : s.Countable)
+    (t_countable : t.Countable) :
+    (s ∪ t).Countable :=
+  s_countable.union t_countable
 
 -- Finite sets are countable.
 example : ({1, 2, 3} : Set ℝ).Countable :=
@@ -1119,32 +1196,36 @@ example : ({1, 2, 3} : Set ℝ).Countable :=
           id: 'u9l3-10',
           type: 'order',
           prompt: 'Let `Q` be a countable set of reals, such as the rationals. Order the proof that its complement is uncountable. Here `Set.union_compl_self Q : Q ∪ Qᶜ = Set.univ`.',
-          given: `example (Q : Set ℝ) (hQ : Q.Countable) :
+          given: `example (Q : Set ℝ)
+    (Q_countable : Q.Countable) :
     ¬ Qᶜ.Countable := by`,
           lines: [
-            '  intro h',
+            '  intro Qc_countable',
             '  apply Cardinal.not_countable_real',
             '  rw [← Set.union_compl_self Q]',
-            '  exact hQ.union h',
+            '  exact Q_countable.union Qc_countable',
           ],
-          distractors: ['  rw [Set.union_compl_self Q]', '  exact h.union hQ'],
-          explain: 'If `Qᶜ` were countable, so would be `Q ∪ Qᶜ`, all of ℝ. `rw [← …]` turns `Set.univ` into `Q ∪ Qᶜ`; `hQ.union h` proves it countable, while `h.union hQ` is about `Qᶜ ∪ Q`. For ℚ itself, `Q` is `Set.range ((↑) : ℚ → ℝ)`, countable by `Set.countable_range _`.',
-          lean: `example (Q : Set ℝ) (hQ : Q.Countable) :
+          distractors: ['  rw [Set.union_compl_self Q]', '  exact Qc_countable.union Q_countable'],
+          explain: 'If `Qᶜ` were countable, so would be `Q ∪ Qᶜ`, all of ℝ. `rw [← …]` turns `Set.univ` into `Q ∪ Qᶜ`; `Q_countable.union Qc_countable` proves it countable, while `Qc_countable.union Q_countable` is about `Qᶜ ∪ Q`. For ℚ itself, `Q` is `Set.range ((↑) : ℚ → ℝ)`, countable by `Set.countable_range _`.',
+          lean: `example (Q : Set ℝ)
+    (Q_countable : Q.Countable) :
     ¬ Qᶜ.Countable := by
-  intro h
+  intro Qc_countable
   apply Cardinal.not_countable_real
   fail_if_success rw [Set.union_compl_self Q]
   rw [← Set.union_compl_self Q]
-  fail_if_success exact h.union hQ
-  exact hQ.union h
+  fail_if_success
+    exact Qc_countable.union Q_countable
+  exact Q_countable.union Qc_countable
 
 -- So the irrationals are uncountable.
 example : ¬ {x : ℝ | Irrational x}.Countable := by
-  intro h
+  intro irrationals_countable
   apply Cardinal.not_countable_real
   rw [← Set.union_compl_self
     (Set.range ((↑) : ℚ → ℝ))]
-  exact (Set.countable_range _).union h`,
+  exact (Set.countable_range _).union
+    irrationals_countable`,
         },
         {
           id: 'u9l3-11',
@@ -1184,10 +1265,10 @@ example : Function.Surjective
           answer: 0,
           explain: 'Exactly the paper\'s hypotheses, and junk values show why each is needed. Drop `Nonempty`: `s = ∅`, `t = {-1}` give `-1` on the left but `max 0 (-1) = 0` on the right. Drop `BddAbove`: `s = (0, ∞)`, `t = {5}` give `0` against `max 0 5 = 5`.',
           lean: `example (s t : Set ℝ)
-    (hs : BddAbove s) (sne : s.Nonempty)
-    (ht : BddAbove t) (tne : t.Nonempty) :
+    (s_bdd : BddAbove s) (s_nonempty : s.Nonempty)
+    (t_bdd : BddAbove t) (t_nonempty : t.Nonempty) :
     sSup (s ∪ t) = sSup s ⊔ sSup t :=
-  csSup_union hs sne ht tne
+  csSup_union s_bdd s_nonempty t_bdd t_nonempty
 
 -- on ℝ, ⊔ is max
 example (a b : ℝ) : a ⊔ b = max a b := rfl
@@ -1196,30 +1277,33 @@ example (a b : ℝ) : a ⊔ b = max a b := rfl
 example : ¬ ∀ s t : Set ℝ,
     BddAbove s → BddAbove t →
     sSup (s ∪ t) = sSup s ⊔ sSup t := by
-  intro h
-  have := h ∅ {-1} bddAbove_empty
-    bddAbove_singleton
+  intro sup_union_eq
+  have union_eq := sup_union_eq ∅ {-1}
+    bddAbove_empty bddAbove_singleton
   rw [Set.empty_union, Real.sSup_empty,
-    csSup_singleton] at this
-  norm_num at this
+    csSup_singleton] at union_eq
+  norm_num at union_eq
 
 -- Nonempty alone is not enough: s = (0, ∞), t = {5}
 example : ¬ ∀ s t : Set ℝ,
     s.Nonempty → t.Nonempty →
     sSup (s ∪ t) = sSup s ⊔ sSup t := by
-  intro h
-  have := h (Set.Ioi 0) {5} ⟨1, by norm_num⟩
-    ⟨5, rfl⟩
-  have hnb : ¬ BddAbove (Set.Ioi (0 : ℝ) ∪ {5}) := by
-    rintro ⟨U, hU⟩
-    have h1 : (5 : ℝ) ≤ U := hU (Or.inr rfl)
-    have h2 : U + 1 ≤ U :=
-      hU (Or.inl (show (0 : ℝ) < U + 1 by linarith))
+  intro sup_union_eq
+  have union_eq := sup_union_eq (Set.Ioi 0) {5}
+    ⟨1, by norm_num⟩ ⟨5, rfl⟩
+  have not_bdd :
+      ¬ BddAbove (Set.Ioi (0 : ℝ) ∪ {5}) := by
+    rintro ⟨U, U_bounds⟩
+    have five_le_U : (5 : ℝ) ≤ U :=
+      U_bounds (Or.inr rfl)
+    have U_add_one_le_U : U + 1 ≤ U :=
+      U_bounds (Or.inl
+        (show (0 : ℝ) < U + 1 by linarith))
     linarith
-  rw [Real.sSup_of_not_bddAbove hnb,
+  rw [Real.sSup_of_not_bddAbove not_bdd,
     Real.sSup_of_not_bddAbove (not_bddAbove_Ioi 0),
-    csSup_singleton] at this
-  norm_num at this`,
+    csSup_singleton] at union_eq
+  norm_num at union_eq`,
         },
         {
           id: 'u9l3-13',

@@ -13,11 +13,11 @@ LeanCourse.unit({
 
 To show that something fails, \`unfold\` the definition and let \`push Not\` negate it.`,
       code: `-- Archimedes, from n = 0:
-exists_nat_one_div_lt hε :
+exists_nat_one_div_lt ε_pos :
   ∃ n : ℕ, 1 / ((n : ℝ) + 1) < ε
 -- an ℕ fact, used in ℝ:
-exact_mod_cast hn
--- 1/(n+1) ≤ 1/(N+1) from hn:
+exact_mod_cast n_ge_N
+-- 1/(n+1) ≤ 1/(N+1) from n_ge_N:
 gcongr`,
     },
     {
@@ -26,36 +26,37 @@ gcongr`,
 
 The limit comes out exactly as built, such as \`𝓝 (2 * 0)\`, so finish with \`simpa using\`. To identify a limit, get it twice and use \`tendsto_nhds_unique\`.`,
       code: `open Filter Topology
--- ha : Tendsto a atTop (𝓝 l)
--- hb : Tendsto b atTop (𝓝 m)
-ha.add hb       -- a + b → l + m
-ha.mul hb       -- a * b → l * m
-ha.const_mul c  -- c * a → c * l
-ha.div hb hm    -- a / b → l / m`,
+-- a_to_l : Tendsto a atTop (𝓝 l)
+-- b_to_m : Tendsto b atTop (𝓝 m)
+a_to_l.add b_to_m   -- a + b → l + m
+a_to_l.mul b_to_m   -- a * b → l * m
+a_to_l.const_mul c  -- c * a → c * l
+-- a / b → l / m, given m ≠ 0:
+a_to_l.div b_to_m m_ne_zero`,
     },
     {
       title: 'Cauchy and subsequences',
-      text: `\`CauchySeq u\` says the terms of \`u\` crowd together; \`rw [Metric.cauchySeq_iff']\` unfolds it to ε–N form. Convergent implies Cauchy in any metric space (\`h.cauchySeq\`). The converse is what **completeness** means: it holds in \`ℝ\` and fails in \`ℚ\`.
+      text: `\`CauchySeq u\` says the terms of \`u\` crowd together; \`rw [Metric.cauchySeq_iff']\` unfolds it to ε–N form. Convergent implies Cauchy in any metric space (\`u_to_l.cauchySeq\`). The converse is what **completeness** means: it holds in \`ℝ\` and fails in \`ℚ\`.
 
-A subsequence is \`a ∘ φ\` with \`StrictMono φ\`. Its indices never fall behind (\`hφ.id_le n : n ≤ φ n\`, up to \`id\`), it keeps the limit of \`a\` (\`ha.comp hφ.tendsto_atTop\`), and in \`ℝ\` every bounded sequence has a convergent one (\`tendsto_subseq_of_bounded\`).`,
+A subsequence is \`a ∘ φ\` with \`φ_mono : StrictMono φ\`. Its indices never fall behind (\`φ_mono.id_le n : n ≤ φ n\`, up to \`id\`), it keeps the limit of \`a\` (\`a_to_l.comp φ_mono.tendsto_atTop\`), and in \`ℝ\` every bounded sequence has a convergent one (\`tendsto_subseq_of_bounded\`).`,
       code: `-- convergent ⇒ Cauchy
-h.cauchySeq
+u_to_l.cauchySeq
 -- Cauchy ⇒ convergent (ℝ complete)
-cauchySeq_tendsto_of_complete hc
+cauchySeq_tendsto_of_complete u_cauchy
 -- a subsequence keeps the limit
-ha.comp hφ.tendsto_atTop`,
+a_to_l.comp φ_mono.tendsto_atTop`,
     },
   ],
   cheats: [
     {
       name: 'div_zero, exists_nat_one_div_lt',
-      use: 'exists_nat_one_div_lt hε',
-      text: '`div_zero a : a / 0 = 0`, a junk value, so a claim about `1 / n` can hold trivially at `n = 0`. Hence Archimedes for reciprocals uses `n + 1`: from `hε : 0 < ε`, `∃ n : ℕ, 1 / (↑n + 1) < ε`.',
+      use: 'exists_nat_one_div_lt ε_pos',
+      text: '`div_zero a : a / 0 = 0`, a junk value, so a claim about `1 / n` can hold trivially at `n = 0`. Hence Archimedes for reciprocals uses `n + 1`: from `ε_pos : 0 < ε`, `∃ n : ℕ, 1 / (↑n + 1) < ε`.',
     },
     {
       name: 'exact_mod_cast, Nat.cast_le',
-      use: 'exact_mod_cast hn',
-      text: 'Closes a goal that is `hn` up to casts, such as `(N : ℝ) ≤ n` from `hn : N ≤ n` in `ℕ`, where `exact hn` is a type mismatch. By hand: `Nat.cast_le : (↑m ≤ ↑n) ↔ m ≤ n`, so `Nat.cast_le.mpr hn`.',
+      use: 'exact_mod_cast N_le_n',
+      text: 'Closes a goal that is `N_le_n` up to casts, such as `(N : ℝ) ≤ n` from `N_le_n : N ≤ n` in `ℕ`, where `exact N_le_n` is a type mismatch. By hand: `Nat.cast_le : (↑m ≤ ↑n) ↔ m ≤ n`, so `Nat.cast_le.mpr N_le_n`.',
     },
     {
       name: 'gcongr',
@@ -64,7 +65,7 @@ ha.comp hφ.tendsto_atTop`,
     },
     {
       name: 'unfold',
-      use: 'unfold TendsToInf at h',
+      use: 'unfold TendsToInf at not_a_to_inf',
       text: 'Replaces a defined name by its definition, in the goal or a hypothesis. Use it before `push Not`, which does not look inside definitions: `¬TendsToInf a`, "not tending to ∞", becomes `∃ M, ∀ N, ∃ n ≥ N, a n ≤ M`.',
     },
     {
@@ -84,38 +85,38 @@ ha.comp hφ.tendsto_atTop`,
     },
     {
       name: 'Tendsto.add, Tendsto.div, tendsto_const_nhds',
-      use: 'ha.add hb',
-      text: 'Dot notation: `ha.add hb`, `ha.mul hb`, `ha.const_mul c`, `ha.mul_const c` give `l + m`, `l * m`, `c * l`, `l * c`, written exactly so; `ha.div hb hm` needs only `hm : m ≠ 0`. A constant tends to itself: `tendsto_const_nhds`.',
+      use: 'a_to_l.add b_to_m',
+      text: 'Dot notation: `a_to_l.add b_to_m`, `a_to_l.mul b_to_m`, `a_to_l.const_mul c`, `a_to_l.mul_const c` give `l + m`, `l * m`, `c * l`, `l * c`, written exactly so; `a_to_l.div b_to_m m_ne_zero` needs only `m_ne_zero : m ≠ 0`. A constant tends to itself: `tendsto_const_nhds`.',
     },
     {
       name: 'simpa using',
-      use: 'simpa using h',
-      text: 'Simplifies the goal and `h` alike, then closes the goal with `h`. Tidies built limits such as `𝓝 (2 * 0)` into `𝓝 0`.',
+      use: 'simpa using u_to_zero.const_mul 2',
+      text: 'Simplifies the goal and the proof after `using` alike, then closes the goal with that proof. Tidies built limits such as `𝓝 (2 * 0)` into `𝓝 0`.',
     },
     {
       name: 'squeeze_zero',
-      use: 'squeeze_zero h0 hfg hg',
-      text: '`∀ n, 0 ≤ f n`, `∀ n, f n ≤ g n` (`n = 0` included) and `g n → 0` give `f n → 0`. Ready-made `g`: `tendsto_one_div_add_atTop_nhds_zero_nat` for `1 / (n + 1)`, `tendsto_pow_atTop_nhds_zero_of_lt_one` for `r ^ n`, `0 ≤ r`, `r < 1`.',
+      use: 'squeeze_zero f_nonneg f_le_g g_to_zero',
+      text: '`f_nonneg : ∀ n, 0 ≤ f n`, `f_le_g : ∀ n, f n ≤ g n` (`n = 0` included) and `g_to_zero`, for `g n → 0`, give `f n → 0`. Ready-made `g`: `tendsto_one_div_add_atTop_nhds_zero_nat` for `1 / (n + 1)`, `tendsto_pow_atTop_nhds_zero_of_lt_one` for `r ^ n`, `0 ≤ r`, `r < 1`.',
     },
     {
       name: 'Monotone, Antitone',
-      use: 'antitone_nat_of_succ_le h',
-      text: '`Monotone a` is `m ≤ n → a m ≤ a n` for all `m n`; `Antitone a` reverses the conclusion. `monotone_nat_of_le_succ` and `antitone_nat_of_succ_le` reduce both to neighbouring terms.',
+      use: 'antitone_nat_of_succ_le a_next_le',
+      text: '`Monotone a` is `m ≤ n → a m ≤ a n` for all `m n`; `Antitone a` reverses the conclusion. `monotone_nat_of_le_succ` and `antitone_nat_of_succ_le` reduce both to neighbouring terms: from `a_next_le : ∀ n, a (n + 1) ≤ a n`, `antitone_nat_of_succ_le a_next_le : Antitone a`.',
     },
     {
       name: '⨆, tendsto_atTop_ciSup',
-      use: 'tendsto_atTop_ciSup hmono hbdd',
-      text: '`Monotone a` and `BddAbove (Set.range a)` give `Tendsto a atTop (𝓝 (⨆ n, a n))`; `⨆ n, a n` is `sSup (Set.range a)`, junk `0` if unbounded. The twin `tendsto_atTop_ciInf` takes `Antitone` and `BddBelow`, with `⨅`.',
+      use: 'tendsto_atTop_ciSup a_mono a_bdd_above',
+      text: '`a_mono : Monotone a` and `a_bdd_above : BddAbove (Set.range a)` give `Tendsto a atTop (𝓝 (⨆ n, a n))`; `⨆ n, a n` is `sSup (Set.range a)`, junk `0` if unbounded. The twin `tendsto_atTop_ciInf` takes `Antitone` and `BddBelow`, with `⨅`.',
     },
     {
       name: 'tendsto_nhds_unique',
-      use: 'tendsto_nhds_unique h1 h2',
-      text: 'Limits are unique: if `h1` and `h2` say one sequence tends to `L` and to `M`, then `L = M`.',
+      use: 'tendsto_nhds_unique a_to_L a_to_M',
+      text: 'Limits are unique: if `a_to_L` and `a_to_M` say that `a` tends to `L` and to `M`, then `L = M`.',
     },
     {
       name: 'le_div_iff₀, div_le_iff₀',
-      use: 'rw [le_div_iff₀ hc]',
-      text: 'With `hc : 0 < c`, rewrites `a ≤ b / c` to `a * c ≤ b`; `div_le_iff₀` does `a / c ≤ b`. The old names without `₀` are gone.',
+      use: 'rw [le_div_iff₀ c_pos]',
+      text: 'With `c_pos : 0 < c`, rewrites `a ≤ b / c` to `a * c ≤ b`; `div_le_iff₀` does `a / c ≤ b`. The old names without `₀` are gone.',
     },
     {
       name: '∑, Real.tendsto_sum_pi_div_four',
@@ -129,28 +130,30 @@ ha.comp hφ.tendsto_atTop`,
     },
     {
       name: 'Tendsto.cauchySeq, cauchySeq_tendsto_of_complete',
-      use: 'cauchySeq_tendsto_of_complete hc',
-      text: 'Convergent ⇒ Cauchy in any metric space: `h.cauchySeq`. Cauchy ⇒ convergent, `∃ x, Tendsto u atTop (𝓝 x)`, needs `[CompleteSpace α]`: `ℝ`, `ℂ` and `ℝ × ℝ` have it, `ℚ` does not.',
+      use: 'cauchySeq_tendsto_of_complete u_cauchy',
+      text: 'Convergent ⇒ Cauchy in any metric space: `u_to_l.cauchySeq`. Cauchy ⇒ convergent, `∃ x, Tendsto u atTop (𝓝 x)` from `u_cauchy : CauchySeq u`, needs `[CompleteSpace α]`: `ℝ`, `ℂ` and `ℝ × ℝ` have it, `ℚ` does not.',
     },
     {
       name: 'cauchySeq_of_le_geometric',
-      use: 'cauchySeq_of_le_geometric r C hr h',
-      text: 'Contraction estimate: from `hr : r < 1` and `h : ∀ n, dist (u n) (u (n + 1)) ≤ C * r ^ n` it proves `CauchySeq u`. The ratio `r` comes first, then `C`.',
+      use: `cauchySeq_of_le_geometric r C
+  r_lt_one u_step_le`,
+      text: 'Contraction estimate: from `r_lt_one : r < 1` and `u_step_le : ∀ n, dist (u n) (u (n + 1)) ≤ C * r ^ n` it proves `CauchySeq u`. The ratio `r` comes first, then `C`.',
     },
     {
       name: 'StrictMono, StrictMono.id_le',
-      use: 'hφ.id_le n : n ≤ φ n',
-      text: 'Strictly increasing: `a < b → φ a < φ b`. For `φ : ℕ → ℕ` it lists the indices of a subsequence `a ∘ φ`, and `(a ∘ φ) n` is `a (φ n)`. `hφ.id_le n : id n ≤ φ n`; write `have h : n ≤ φ n := hφ.id_le n` to drop the `id`, which `omega` does not see through.',
+      use: 'φ_mono.id_le n : n ≤ φ n',
+      text: 'Strictly increasing: `a < b → φ a < φ b`. For `φ : ℕ → ℕ` it lists the indices of a subsequence `a ∘ φ`, and `(a ∘ φ) n` is `a (φ n)`. From `φ_mono : StrictMono φ`, `φ_mono.id_le n : id n ≤ φ n`; write `have n_le_φn : n ≤ φ n := φ_mono.id_le n` to drop the `id`, which `omega` does not see through.',
     },
     {
       name: 'Tendsto.comp',
-      use: 'ha.comp hφ.tendsto_atTop',
-      text: 'Composes limits. With `hφ.tendsto_atTop : Tendsto φ atTop atTop` it shows that the subsequence `a ∘ φ` has the same limit as `a`.',
+      use: 'a_to_l.comp φ_mono.tendsto_atTop',
+      text: 'Composes limits. With `φ_mono.tendsto_atTop : Tendsto φ atTop atTop` it shows that the subsequence `a ∘ φ` has the same limit as `a`.',
     },
     {
       name: 'tendsto_subseq_of_bounded',
-      use: 'tendsto_subseq_of_bounded hs hx',
-      text: 'Bolzano–Weierstrass: if `hs : Bornology.IsBounded s` and `hx : ∀ n, x n ∈ s`, some subsequence `x ∘ φ` converges to a point of `closure s`. Needs `[ProperSpace X]` (closed balls compact), as `ℝ` and `ℝ × ℝ` have.',
+      use: `tendsto_subseq_of_bounded
+  s_bounded x_mem_s`,
+      text: 'Bolzano–Weierstrass: if `s_bounded : Bornology.IsBounded s` and `x_mem_s : ∀ n, x n ∈ s`, some subsequence `x ∘ φ` converges to a point of `closure s`. Needs `[ProperSpace X]` (closed balls compact), as `ℝ` and `ℝ × ℝ` have.',
     },
     {
       name: 'Set.Icc, Set.Ioc',
@@ -173,42 +176,42 @@ ha.comp hφ.tendsto_atTop`,
 
 So Mathlib's Archimedes for reciprocals, \`exists_nat_one_div_lt\`, uses \`1 / (n + 1)\`, whose denominator is never zero.
 
-In goals, Lean prints the cast \`(n : ℝ)\` as \`↑n\`. A fact about indices, \`hn : N ≤ n\` in \`ℕ\`, is not yet a fact about reals: \`exact_mod_cast hn\` proves \`(N : ℝ) ≤ n\` from it, matching the two statements up to casts.`,
+In goals, Lean prints the cast \`(n : ℝ)\` as \`↑n\`. A fact about indices, \`N_le_n : N ≤ n\` in \`ℕ\`, is not yet a fact about reals: \`exact_mod_cast N_le_n\` proves \`(N : ℝ) ≤ n\` from it, matching the two statements up to casts.`,
           code: `example : (1 : ℝ) / 0 = 0 := by
   norm_num
 
-example (ε : ℝ) (hε : 0 < ε) :
+example (ε : ℝ) (ε_pos : 0 < ε) :
     ∃ n : ℕ, 1 / ((n : ℝ) + 1) < ε :=
-  exists_nat_one_div_lt hε`,
+  exists_nat_one_div_lt ε_pos`,
           lean: `example : (1 : ℝ) / 0 = 0 := by
   norm_num
 
-example (ε : ℝ) (hε : 0 < ε) :
+example (ε : ℝ) (ε_pos : 0 < ε) :
     ∃ n : ℕ, 1 / ((n : ℝ) + 1) < ε :=
-  exists_nat_one_div_lt hε
+  exists_nat_one_div_lt ε_pos
 
 #check exists_nat_one_div_lt
 
 example : (1 : ℝ) / 0 = 0 := div_zero 1
 
-example (N n : ℕ) (hn : N ≤ n) :
+example (N n : ℕ) (N_le_n : N ≤ n) :
     (N : ℝ) ≤ n := by
-  fail_if_success exact hn
-  exact_mod_cast hn`,
+  fail_if_success exact N_le_n
+  exact_mod_cast N_le_n`,
         },
         {
           id: 'u10l1-02',
           type: 'choice',
-          prompt: 'With `hε : 0 < ε`, which `n` proves the statement below for **every** `ε > 0`, with no Archimedes at all?',
+          prompt: 'With `ε_pos : 0 < ε`, which `n` proves the statement below for **every** `ε > 0`, with no Archimedes at all?',
           code: '∃ n : ℕ, (1 : ℝ) / n < ε',
           options: ['`0`', '`1`', '`ε`', 'none: it needs Archimedes'],
           answer: 0,
-          explain: 'In Lean `(1 : ℝ) / 0 = 0 < ε`, so `use 0` and `simp [hε]` finish. The statement is true but says nothing about large `n`, which is why Mathlib\'s lemma uses `1 / (n + 1)`. `1` fails once `ε ≤ 1`, and `ε` is not a natural number.',
-          lean: `example (ε : ℝ) (hε : 0 < ε) :
+          explain: 'In Lean `(1 : ℝ) / 0 = 0 < ε`, so `use 0` and `simp [ε_pos]` finish. The statement is true but says nothing about large `n`, which is why Mathlib\'s lemma uses `1 / (n + 1)`. `1` fails once `ε ≤ 1`, and `ε` is not a natural number.',
+          lean: `example (ε : ℝ) (ε_pos : 0 < ε) :
     ∃ n : ℕ, (1 : ℝ) / n < ε := by
   fail_if_success use ε
   use 0
-  simp [hε]
+  simp [ε_pos]
 
 -- n = 1 fails for ε = 1/2:
 example : ¬((1 : ℝ) / (1 : ℕ) < 1 / 2) := by
@@ -217,24 +220,24 @@ example : ¬((1 : ℝ) / (1 : ℕ) < 1 / 2) := by
         {
           id: 'u10l1-03',
           type: 'blank',
-          prompt: 'Indices live in `ℕ`, estimates in `ℝ`. Fill in the tactic that turns `hn : n ≥ N` into the real inequality.',
-          code: `example (N n : ℕ) (hn : n ≥ N) :
+          prompt: 'Indices live in `ℕ`, estimates in `ℝ`. Fill in the tactic that turns `n_ge_N : n ≥ N` into the real inequality.',
+          code: `example (N n : ℕ) (n_ge_N : n ≥ N) :
     (N : ℝ) ≤ n := by
-  ___ hn`,
+  ___ n_ge_N`,
           bank: ['exact_mod_cast', 'exact', 'apply', 'refine'],
           answer: ['exact_mod_cast'],
-          explain: '`N ≤ n` in `ℕ` and `↑N ≤ ↑n` in `ℝ` are different statements, so `exact hn` is a type mismatch, and `linarith` cannot relate `↑N` to `hn` either. `exact_mod_cast` lines the casts up first; by hand, `Nat.cast_le.mpr hn` does the same job.',
-          lean: `example (N n : ℕ) (hn : n ≥ N) :
+          explain: '`N ≤ n` in `ℕ` and `↑N ≤ ↑n` in `ℝ` are different statements, so `exact n_ge_N` is a type mismatch, and `linarith` cannot relate `↑N` to `n_ge_N` either. `exact_mod_cast` lines the casts up first; by hand, `Nat.cast_le.mpr n_ge_N` does the same job.',
+          lean: `example (N n : ℕ) (n_ge_N : n ≥ N) :
     (N : ℝ) ≤ n := by
-  fail_if_success exact hn
-  fail_if_success apply hn
-  fail_if_success refine hn
+  fail_if_success exact n_ge_N
+  fail_if_success apply n_ge_N
+  fail_if_success refine n_ge_N
   fail_if_success linarith
-  exact_mod_cast hn
+  exact_mod_cast n_ge_N
 
-example (N n : ℕ) (hn : n ≥ N) :
+example (N n : ℕ) (n_ge_N : n ≥ N) :
     (N : ℝ) ≤ n :=
-  Nat.cast_le.mpr hn`,
+  Nat.cast_le.mpr n_ge_N`,
         },
         {
           id: 'u10l1-04',
@@ -242,12 +245,12 @@ example (N n : ℕ) (hn : n ≥ N) :
           title: 'Monotone steps: gcongr',
           text: `On paper, \`n ≥ N\` gives \`1/n² ≤ 1/N²\` "because the function is decreasing". In Lean that step is \`gcongr\`. It matches the two sides, finds where they differ, and reduces the goal to an inequality between those parts, flipping it under \`1 / _\`.
 
-It peels casts too: \`↑N ≤ ↑n\` becomes \`N ≤ n\` in \`ℕ\`. Side conditions, such as a denominator being positive, go to \`positivity\`, and what remains is closed from a hypothesis when one matches: here \`hn\`.`,
-          code: `example (N n : ℕ) (hn : n ≥ N) :
+It peels casts too: \`↑N ≤ ↑n\` becomes \`N ≤ n\` in \`ℕ\`. Side conditions, such as a denominator being positive, go to \`positivity\`, and what remains is closed from a hypothesis when one matches: here \`n_ge_N\`.`,
+          code: `example (N n : ℕ) (n_ge_N : n ≥ N) :
     1 / ((n : ℝ) + 1) ^ 2
       ≤ 1 / ((N : ℝ) + 1) ^ 2 := by
   gcongr`,
-          lean: `example (N n : ℕ) (hn : n ≥ N) :
+          lean: `example (N n : ℕ) (n_ge_N : n ≥ N) :
     1 / ((n : ℝ) + 1) ^ 2
       ≤ 1 / ((N : ℝ) + 1) ^ 2 := by
   gcongr`,
@@ -262,9 +265,9 @@ It peels casts too: \`↑N ≤ ↑n\` becomes \`N ≤ n\` in \`ℕ\`. Side condi
   gcongr`,
           options: ['`N ≤ n`', '`↑N ≤ ↑n`', '`n ≤ N`', '`↑n + 1 ≤ ↑N + 1`'],
           answer: 0,
-          explain: '`1 / x` is decreasing for `x > 0`, so the inequality flips to `↑N + 1 ≤ ↑n + 1`. `gcongr` keeps peeling: off come the `+ 1` and then the cast, leaving `N ≤ n` in `ℕ`, which is exactly what `hn : n ≥ N` would say.',
-          lean: `-- h is only there to close the leftover goal
-example (N n : ℕ) (h : N + 1 ≤ n) :
+          explain: '`1 / x` is decreasing for `x > 0`, so the inequality flips to `↑N + 1 ≤ ↑n + 1`. `gcongr` keeps peeling: off come the `+ 1` and then the cast, leaving `N ≤ n` in `ℕ`, which is exactly what `n_ge_N : n ≥ N` would say.',
+          lean: `-- N_add_one_le_n only closes the leftover goal
+example (N n : ℕ) (N_add_one_le_n : N + 1 ≤ n) :
     1 / ((n : ℝ) + 1)
       ≤ 1 / ((N : ℝ) + 1) := by
   gcongr
@@ -274,80 +277,83 @@ example (N n : ℕ) (h : N + 1 ≤ n) :
         {
           id: 'u10l1-06',
           type: 'order',
-          prompt: 'Put the proof that `1 / (n + 1) → 0` in order. Archimedes has already produced `N` with `hN : 1 / (↑N + 1) < ε`.',
+          prompt: 'Put the proof that `1 / (n + 1) → 0` in order. Archimedes has already produced `N` with `one_div_lt_ε : 1 / (↑N + 1) < ε`.',
           given: `example (a : ℕ → ℝ)
-    (ha : ∀ n, a n = 1 / (n + 1)) :
+    (a_eq : ∀ n, a n = 1 / (n + 1)) :
     ConvergesTo a 0 := by
-  intro ε hε
-  obtain ⟨N, hN⟩ :=
-    exists_nat_one_div_lt hε`,
+  intro ε ε_pos
+  obtain ⟨N, one_div_lt_ε⟩ :=
+    exists_nat_one_div_lt ε_pos`,
           lines: [
             '  use N',
-            '  intro n hn',
-            '  rw [ha n, sub_zero]',
+            '  intro n n_ge_N',
+            '  rw [a_eq n, sub_zero]',
             '  rw [abs_of_nonneg (by positivity)]',
-            '  exact lt_of_le_of_lt (by gcongr) hN',
+            '  exact lt_of_le_of_lt',
+            '    (by gcongr) one_div_lt_ε',
           ],
-          distractors: ['  use 1 / ε', '  exact hN'],
-          explain: 'The witness is Archimedes\' `N`: the paper\'s `1/ε` is real, not natural. `rw [ha n]` goes first: on `|a n - 0|`, `positivity` cannot prove `0 ≤ a n - 0`, as it knows nothing about `a`. Then `abs_of_nonneg` removes the bars and `gcongr` turns `hn` into `1 / (↑n + 1) ≤ 1 / (↑N + 1)`. `hN` alone is about `N`.',
+          distractors: ['  use 1 / ε', '  exact one_div_lt_ε'],
+          explain: 'The witness is Archimedes\' `N`: the paper\'s `1/ε` is real, not natural. `rw [a_eq n]` goes first: on `|a n - 0|`, `positivity` cannot prove `0 ≤ a n - 0`: it knows nothing about `a`. Then `abs_of_nonneg` removes the bars and `gcongr` turns `n_ge_N` into `1 / (↑n + 1) ≤ 1 / (↑N + 1)`. `one_div_lt_ε` alone is about `N`.',
           lean: `def ConvergesTo (a : ℕ → ℝ) (l : ℝ) :
     Prop :=
   ∀ ε > 0, ∃ N, ∀ n ≥ N,
     |a n - l| < ε
 
 example (a : ℕ → ℝ)
-    (ha : ∀ n, a n = 1 / (n + 1)) :
+    (a_eq : ∀ n, a n = 1 / (n + 1)) :
     ConvergesTo a 0 := by
-  intro ε hε
-  obtain ⟨N, hN⟩ :=
-    exists_nat_one_div_lt hε
+  intro ε ε_pos
+  obtain ⟨N, one_div_lt_ε⟩ :=
+    exists_nat_one_div_lt ε_pos
   fail_if_success use 1 / ε
   use N
-  intro n hn
+  intro n n_ge_N
   -- the bars cannot go first: 0 ≤ a n - 0 is unknown
   fail_if_success rw [abs_of_nonneg (by positivity)]
-  rw [ha n, sub_zero]
+  rw [a_eq n, sub_zero]
   rw [abs_of_nonneg (by positivity)]
-  fail_if_success exact hN
-  exact lt_of_le_of_lt (by gcongr) hN`,
+  fail_if_success exact one_div_lt_ε
+  exact lt_of_le_of_lt
+    (by gcongr) one_div_lt_ε`,
         },
         {
           id: 'u10l1-07',
           type: 'choice',
-          prompt: 'Bounded times null: `ha : ∀ n, |a n| ≤ M`, `hM : 0 < M`, `hb : ConvergesTo b 0`, `hε : ε > 0`. To get `|a n| * |b n| ≤ M * |b n| < ε`, what do you ask `hb` for?',
+          prompt: 'Bounded times null: `abs_a_le_M : ∀ n, |a n| ≤ M`, `M_pos : 0 < M`, `b_to_zero : ConvergesTo b 0`, `ε_pos : ε > 0`. To get `|a n| * |b n| ≤ M * |b n| < ε`, what do you ask `b_to_zero` for?',
           options: [
-            '`hb (ε / M) (by positivity)`',
-            '`hb ε hε`',
-            '`hb (ε * M) (by positivity)`',
-            '`hb (M / ε) (by positivity)`',
+            '`b_to_zero (ε / M) (by positivity)`',
+            '`b_to_zero ε ε_pos`',
+            '`b_to_zero (ε * M) (by positivity)`',
+            '`b_to_zero (M / ε) (by positivity)`',
           ],
           answer: 0,
-          explain: 'Then `M * |b n| < M * (ε / M) = ε`: divide by the bound in advance and it cancels at the end. Asking for `ε` only yields `M * ε`. `positivity` proves `0 < ε / M` because it uses `hε` and `hM` from the context.',
+          explain: 'Then `M * |b n| < M * (ε / M) = ε`: divide by the bound in advance and it cancels at the end. Asking for `ε` only yields `M * ε`. `positivity` proves `0 < ε / M` because it uses `ε_pos` and `M_pos` from the context.',
           lean: `def ConvergesTo (a : ℕ → ℝ) (l : ℝ) :
     Prop :=
   ∀ ε > 0, ∃ N, ∀ n ≥ N,
     |a n - l| < ε
 
 example (a b : ℕ → ℝ) (M : ℝ)
-    (hM : 0 < M)
-    (ha : ∀ n, |a n| ≤ M)
-    (hb : ConvergesTo b 0) :
+    (M_pos : 0 < M)
+    (abs_a_le_M : ∀ n, |a n| ≤ M)
+    (b_to_zero : ConvergesTo b 0) :
     ConvergesTo (fun n ↦ a n * b n) 0 := by
-  intro ε hε
-  obtain ⟨N, hN⟩ := hb (ε / M) (by positivity)
+  intro ε ε_pos
+  obtain ⟨N, close_after_N⟩ :=
+    b_to_zero (ε / M) (by positivity)
   use N
-  intro n hn
-  have h1 := hN n hn
+  intro n n_ge_N
+  have close_at_n := close_after_N n n_ge_N
   -- rewrite with exactly these lemmas,
-  -- in h1 and in the goal (⊢)
-  simp only [sub_zero, abs_mul] at h1 ⊢
+  -- in close_at_n and in the goal (⊢)
+  simp only [sub_zero, abs_mul] at close_at_n ⊢
   calc |a n| * |b n|
-      ≤ M * |b n| := by gcongr; apply ha
+      ≤ M * |b n| := by gcongr; apply abs_a_le_M
       -- ; runs the next tactic
     _ < M * (ε / M) := by gcongr
     _ = ε := by field_simp
       -- field_simp clears the denominator M,
-      -- using hM`,
+      -- using M_pos`,
         },
         {
           id: 'u10l1-08',
@@ -355,36 +361,37 @@ example (a b : ℕ → ℝ) (M : ℝ)
           title: 'Infinity, and saying no',
           text: `Tending to infinity gets its own definition: every bound \`M\` is eventually exceeded.
 
-To show that a sequence does **not** do something, negate the definition. \`push Not\` does not look inside a name you defined, so first \`unfold TendsToInf at h\`, which replaces the name by its definition. Then \`push Not at h\` flips each quantifier, keeps \`n ≥ N\`, and turns \`¬M < a n\` into \`a n ≤ M\`. The state after it:`,
+To show that a sequence does **not** do something, negate the definition. \`push Not\` does not look inside a name you defined, so first \`unfold TendsToInf at not_a_to_inf\`, which replaces the name by its definition. Then \`push Not at not_a_to_inf\` flips each quantifier, keeps \`n ≥ N\`, and turns \`¬M < a n\` into \`a n ≤ M\`. The hypothesis keeps its name, and it still says that \`a\` does not tend to ∞. The state after it:`,
           code: `def TendsToInf (a : ℕ → ℝ) : Prop :=
   ∀ M, ∃ N, ∀ n ≥ N, M < a n
 
 example (a : ℕ → ℝ)
-    (h : ¬TendsToInf a) :
+    (not_a_to_inf : ¬TendsToInf a) :
     ∃ M, ∀ N : ℕ, ∃ n ≥ N,
       a n ≤ M := by
-  unfold TendsToInf at h
-  push Not at h
-  exact h`,
+  unfold TendsToInf at not_a_to_inf
+  push Not at not_a_to_inf
+  exact not_a_to_inf`,
           goal: `a : ℕ → ℝ
-h : ∃ M, ∀ (N : ℕ), ∃ n ≥ N, a n ≤ M
+not_a_to_inf :
+  ∃ M, ∀ (N : ℕ), ∃ n ≥ N, a n ≤ M
 ⊢ ∃ M, ∀ (N : ℕ), ∃ n ≥ N, a n ≤ M`,
           lean: `def TendsToInf (a : ℕ → ℝ) : Prop :=
   ∀ M, ∃ N, ∀ n ≥ N, M < a n
 
 example (a : ℕ → ℝ)
-    (h : ¬TendsToInf a) :
+    (not_a_to_inf : ¬TendsToInf a) :
     ∃ M, ∀ N : ℕ, ∃ n ≥ N,
       a n ≤ M := by
-  fail_if_success push Not at h
-  unfold TendsToInf at h
-  push Not at h
-  exact h`,
+  fail_if_success push Not at not_a_to_inf
+  unfold TendsToInf at not_a_to_inf
+  push Not at not_a_to_inf
+  exact not_a_to_inf`,
         },
         {
           id: 'u10l1-09',
           type: 'choice',
-          prompt: 'Now `h : ¬ConvergesTo a l`. What is `h` after `unfold ConvergesTo at h` and `push Not at h`?',
+          prompt: 'Now `not_a_to_l : ¬ConvergesTo a l`. What does it say after `unfold ConvergesTo at not_a_to_l` and `push Not at not_a_to_l`?',
           options: [
             '`∃ ε > 0, ∀ (N : ℕ), ∃ n ≥ N, ε ≤ |a n - l|`',
             '`∀ ε > 0, ∃ N, ∀ n ≥ N, ε ≤ |a n - l|`',
@@ -399,25 +406,26 @@ example (a : ℕ → ℝ)
     |a n - l| < ε
 
 example (a : ℕ → ℝ) (l : ℝ)
-    (h : ¬ConvergesTo a l) :
+    (not_a_to_l : ¬ConvergesTo a l) :
     ∃ ε > 0, ∀ N : ℕ, ∃ n ≥ N,
       ε ≤ |a n - l| := by
-  unfold ConvergesTo at h
-  push Not at h
-  exact h`,
+  unfold ConvergesTo at not_a_to_l
+  push Not at not_a_to_l
+  exact not_a_to_l`,
         },
         {
           id: 'u10l1-10',
           type: 'blank',
-          prompt: 'A sequence that tends to ∞ is unbounded. With `h1 : M < a N` in hand, which lemma gives `linarith` the missing link?',
+          prompt: 'A sequence that tends to ∞ is unbounded. With `big_at_N : M < a N` in hand, which lemma gives `linarith` the missing link?',
           code: `theorem unbdd (a : ℕ → ℝ)
-    (h : TendsToInf a) :
+    (a_to_inf : TendsToInf a) :
     ∀ M, ∃ n, M < |a n| := by
   intro M
-  obtain ⟨N, hN⟩ := h M
+  obtain ⟨N, big_after_N⟩ := a_to_inf M
   use N
-  have h1 := hN N (le_refl N)
-  have h2 := ___ (a N)
+  have big_at_N :=
+    big_after_N N (le_refl N)
+  have missing_link := ___ (a N)
   linarith`,
           bank: ['le_abs_self', 'abs_nonneg', 'neg_abs_le', 'abs_pos'],
           answer: ['le_abs_self'],
@@ -426,17 +434,18 @@ example (a : ℕ → ℝ) (l : ℝ)
   ∀ M, ∃ N, ∀ n ≥ N, M < a n
 
 theorem unbdd (a : ℕ → ℝ)
-    (h : TendsToInf a) :
+    (a_to_inf : TendsToInf a) :
     ∀ M, ∃ n, M < |a n| := by
   intro M
-  obtain ⟨N, hN⟩ := h M
+  obtain ⟨N, big_after_N⟩ := a_to_inf M
   use N
-  have h1 := hN N (le_refl N)
+  have big_at_N :=
+    big_after_N N (le_refl N)
   fail_if_success
-    (have h2 := abs_nonneg (a N); linarith)
+    (have missing_link := abs_nonneg (a N); linarith)
   fail_if_success
-    (have h2 := neg_abs_le (a N); linarith)
-  have h2 := le_abs_self (a N)
+    (have missing_link := neg_abs_le (a N); linarith)
+  have missing_link := le_abs_self (a N)
   linarith`,
         },
         {
@@ -498,25 +507,25 @@ example : dist (!₂[0, 0] : EuclideanSpace ℝ (Fin 2))
           title: 'Limits in Mathlib',
           text: `Mathlib writes \`a n → l\` as \`Tendsto a atTop (𝓝 l)\`: as \`n\` runs off to \`atTop\`, \`a n\` eventually lies in every neighbourhood of \`l\` (\`𝓝 l\`). It needs \`open Filter Topology\`.
 
-The algebra of limits works by dot notation: \`ha.add hb\`, \`ha.mul hb\`, \`ha.const_mul c\` (for \`c * a n\`), \`ha.mul_const c\` (for \`a n * c\`); \`tendsto_const_nhds\` covers a constant sequence.
+The algebra of limits works by dot notation: \`a_to_l.add b_to_m\`, \`a_to_l.mul b_to_m\`, \`a_to_l.const_mul c\` (for \`c * a n\`), \`a_to_l.mul_const c\` (for \`a n * c\`); \`tendsto_const_nhds\` covers a constant sequence.
 
-The limit comes out as built, say \`𝓝 (2 * 0)\`, which \`exact\` will not accept for \`𝓝 0\`. \`simpa using h\` simplifies the goal and \`h\` alike, then closes it with \`h\`.`,
+The limit comes out as built, say \`𝓝 (2 * 0)\`, which \`exact\` will not accept for \`𝓝 0\`. \`simpa using\`, followed by a proof, simplifies the goal and that proof alike, then closes the goal with it.`,
           code: `open Filter Topology
 
 example (a b : ℕ → ℝ) (l m : ℝ)
-    (ha : Tendsto a atTop (𝓝 l))
-    (hb : Tendsto b atTop (𝓝 m)) :
+    (a_to_l : Tendsto a atTop (𝓝 l))
+    (b_to_m : Tendsto b atTop (𝓝 m)) :
     Tendsto (fun n ↦ a n + b n)
       atTop (𝓝 (l + m)) :=
-  ha.add hb`,
+  a_to_l.add b_to_m`,
           lean: `open Filter Topology
 
 example (a b : ℕ → ℝ) (l m : ℝ)
-    (ha : Tendsto a atTop (𝓝 l))
-    (hb : Tendsto b atTop (𝓝 m)) :
+    (a_to_l : Tendsto a atTop (𝓝 l))
+    (b_to_m : Tendsto b atTop (𝓝 m)) :
     Tendsto (fun n ↦ a n + b n)
       atTop (𝓝 (l + m)) :=
-  ha.add hb
+  a_to_l.add b_to_m
 
 example (c : ℝ) :
     Tendsto (fun _ : ℕ ↦ c) atTop (𝓝 c) :=
@@ -525,111 +534,117 @@ example (c : ℝ) :
         {
           id: 'u10l2-02',
           type: 'match',
-          prompt: 'From `ha : Tendsto a atTop (𝓝 l)` and `hb : Tendsto b atTop (𝓝 m)`, match each term with what it proves.',
+          prompt: 'From `a_to_l : Tendsto a atTop (𝓝 l)` and `b_to_m : Tendsto b atTop (𝓝 m)`, match each term with what it proves.',
           pairs: [
-            ['`ha.add hb`', '`a n + b n` tends to `l + m`'],
-            ['`ha.mul hb`', '`a n * b n` tends to `l * m`'],
-            ['`ha.const_mul c`', '`c * a n` tends to `c * l`'],
-            ['`ha.mul_const c`', '`a n * c` tends to `l * c`'],
+            ['`a_to_l.add b_to_m`', '`a n + b n` tends to `l + m`'],
+            ['`a_to_l.mul b_to_m`', '`a n * b n` tends to `l * m`'],
+            ['`a_to_l.const_mul c`', '`c * a n` tends to `c * l`'],
+            ['`a_to_l.mul_const c`', '`a n * c` tends to `l * c`'],
             ['`tendsto_const_nhds`', '`fun _ ↦ c` tends to `c`'],
           ],
           explain: 'Each rule is named after the operation, and `const_mul` versus `mul_const` says which side the constant sits on: `c * a n` or `a n * c`. The limit is built in the same shape as the sequence.',
           lean: `open Filter Topology
 
 variable (a b : ℕ → ℝ) (l m c : ℝ)
-    (ha : Tendsto a atTop (𝓝 l))
-    (hb : Tendsto b atTop (𝓝 m))
+    (a_to_l : Tendsto a atTop (𝓝 l))
+    (b_to_m : Tendsto b atTop (𝓝 m))
 
 example : Tendsto (fun n ↦ a n + b n)
-    atTop (𝓝 (l + m)) := ha.add hb
+    atTop (𝓝 (l + m)) := a_to_l.add b_to_m
 example : Tendsto (fun n ↦ a n * b n)
-    atTop (𝓝 (l * m)) := ha.mul hb
+    atTop (𝓝 (l * m)) := a_to_l.mul b_to_m
 example : Tendsto (fun n ↦ c * a n)
-    atTop (𝓝 (c * l)) := ha.const_mul c
+    atTop (𝓝 (c * l)) := a_to_l.const_mul c
 example : Tendsto (fun n ↦ a n * c)
-    atTop (𝓝 (l * c)) := ha.mul_const c
+    atTop (𝓝 (l * c)) := a_to_l.mul_const c
 example : Tendsto (fun _ : ℕ ↦ c)
     atTop (𝓝 c) := tendsto_const_nhds`,
         },
         {
           id: 'u10l2-03',
           type: 'choice',
-          prompt: 'With `ha` (for `a n → l`), `hb` (for `b n → m`) and a constant `c : ℝ`, which term proves this limit?',
+          prompt: 'With `a_to_l` (for `a n → l`), `b_to_m` (for `b n → m`) and a constant `c : ℝ`, which term proves this limit?',
           code: `Tendsto (fun n ↦ c * a n + b n)
   atTop (𝓝 (c * l + m))`,
           options: [
-            '`(ha.const_mul c).add hb`',
-            '`(ha.mul_const c).add hb`',
-            '`(ha.add hb).const_mul c`',
-            '`ha.add (hb.const_mul c)`',
+            '`(a_to_l.const_mul c).add b_to_m`',
+            '`(a_to_l.mul_const c).add b_to_m`',
+            '`(a_to_l.add b_to_m).const_mul c`',
+            '`a_to_l.add (b_to_m.const_mul c)`',
           ],
           answer: 0,
-          explain: 'Build the sequence from the inside out: `ha.const_mul c` gives `c * a n → c * l`, then `.add hb` adds `b`. `mul_const` puts the `c` on the right, and the others build `c * (a n + b n)` and `a n + c * b n`. `exact` checks the shape, and does not know that `*` commutes.',
+          explain: 'Build the sequence from the inside out: `a_to_l.const_mul c` gives `c * a n → c * l`, then `.add b_to_m` adds `b`. `mul_const` puts the `c` on the right, and the others build `c * (a n + b n)` and `a n + c * b n`. `exact` checks the shape, and does not know that `*` commutes.',
           lean: `open Filter Topology
 
 example (a b : ℕ → ℝ) (l m c : ℝ)
-    (ha : Tendsto a atTop (𝓝 l))
-    (hb : Tendsto b atTop (𝓝 m)) :
+    (a_to_l : Tendsto a atTop (𝓝 l))
+    (b_to_m : Tendsto b atTop (𝓝 m)) :
     Tendsto (fun n ↦ c * a n + b n)
       atTop (𝓝 (c * l + m)) := by
-  fail_if_success exact (ha.mul_const c).add hb
-  fail_if_success exact (ha.add hb).const_mul c
-  fail_if_success exact ha.add (hb.const_mul c)
-  exact (ha.const_mul c).add hb`,
+  fail_if_success
+    exact (a_to_l.mul_const c).add b_to_m
+  fail_if_success
+    exact (a_to_l.add b_to_m).const_mul c
+  fail_if_success
+    exact a_to_l.add (b_to_m.const_mul c)
+  exact (a_to_l.const_mul c).add b_to_m`,
         },
         {
           id: 'u10l2-04',
           type: 'blank',
-          prompt: '`hu.const_mul 2` says that `2 * u n` tends to `2 * 0`, but the goal says `0`. Pick the tactic that finishes the proof.',
+          prompt: '`u_to_zero.const_mul 2` says that `2 * u n` tends to `2 * 0`, but the goal says `0`. Pick the tactic that finishes the proof.',
           code: `example (u : ℕ → ℝ)
-    (hu : Tendsto u atTop (𝓝 0)) :
+    (u_to_zero :
+      Tendsto u atTop (𝓝 0)) :
     Tendsto (fun n ↦ 2 * u n)
       atTop (𝓝 0) := by
-  ___ hu.const_mul 2`,
+  ___ u_to_zero.const_mul 2`,
           bank: ['simpa using', 'exact', 'apply', 'refine'],
           answer: ['simpa using'],
           explain: '`exact`, `apply` and `refine` need the term\'s type to match the goal up to unfolding definitions, and no unfolding turns `2 * 0` into `0` for reals. `simpa using` first simplifies both sides (`mul_zero` makes `2 * 0` into `0`), and then they match.',
           lean: `open Filter Topology
 
 example (u : ℕ → ℝ)
-    (hu : Tendsto u atTop (𝓝 0)) :
+    (u_to_zero :
+      Tendsto u atTop (𝓝 0)) :
     Tendsto (fun n ↦ 2 * u n)
       atTop (𝓝 0) := by
-  fail_if_success exact hu.const_mul 2
-  fail_if_success apply hu.const_mul 2
-  fail_if_success refine hu.const_mul 2
-  simpa using hu.const_mul 2`,
+  fail_if_success exact u_to_zero.const_mul 2
+  fail_if_success apply u_to_zero.const_mul 2
+  fail_if_success refine u_to_zero.const_mul 2
+  simpa using u_to_zero.const_mul 2`,
         },
         {
           id: 'u10l2-05',
           type: 'choice',
-          prompt: 'The quotient rule is `ha.div hb`, giving `a n / b n → l / m`. Besides `ha` and `hb`, what does it ask for?',
+          prompt: 'The quotient rule is `a_to_l.div b_to_m`, giving `a n / b n → l / m`. Besides `a_to_l` and `b_to_m`, what does it ask for?',
           options: ['`m ≠ 0`', '`∀ n, b n ≠ 0`', '`m ≠ 0` and `∀ n, b n ≠ 0`', 'nothing else'],
           answer: 0,
           explain: 'Only the limit must be nonzero. In Mathlib `x / 0 = 0`, so `a n / b n` is defined for every `n` and a few zero terms do no harm. Without `m ≠ 0` the rule would be false: `1 / (1 / (n + 1)) = n + 1` does not tend to `1 / 0 = 0`.',
           lean: `open Filter Topology
 
 example (a b : ℕ → ℝ) (l m : ℝ)
-    (ha : Tendsto a atTop (𝓝 l))
-    (hb : Tendsto b atTop (𝓝 m))
-    (hm : m ≠ 0) :
+    (a_to_l : Tendsto a atTop (𝓝 l))
+    (b_to_m : Tendsto b atTop (𝓝 m))
+    (m_ne_zero : m ≠ 0) :
     Tendsto (fun n ↦ a n / b n)
       atTop (𝓝 (l / m)) :=
-  ha.div hb hm
+  a_to_l.div b_to_m m_ne_zero
 
 -- why m ≠ 0 is needed
 example : ¬ Tendsto (fun n : ℕ ↦
     (1 : ℝ) / (1 / ((n : ℝ) + 1)))
     atTop (𝓝 ((1 : ℝ) / 0)) := by
-  intro h
-  have h1 : Tendsto (fun n : ℕ ↦
+  intro quot_to_one_div_zero
+  have succ_to_zero : Tendsto (fun n : ℕ ↦
       (n : ℝ) + 1) atTop (𝓝 0) := by
-    simpa using h
-  have h2 : Tendsto (fun n : ℕ ↦
+    simpa using quot_to_one_div_zero
+  have succ_to_top : Tendsto (fun n : ℕ ↦
       (n : ℝ) + 1) atTop atTop :=
     tendsto_atTop_add_const_right _ 1
       tendsto_natCast_atTop_atTop
-  exact not_tendsto_nhds_of_tendsto_atTop h2 0 h1`,
+  exact not_tendsto_nhds_of_tendsto_atTop
+    succ_to_top 0 succ_to_zero`,
         },
         {
           id: 'u10l2-06',
@@ -646,10 +661,10 @@ Two bounding sequences come ready-made. \`tendsto_one_div_add_atTop_nhds_zero_na
           lean: `open Filter Topology
 
 example (f : ℕ → ℝ)
-    (h0 : ∀ n, 0 ≤ f n)
-    (hf : ∀ n, f n ≤ (1 / 2) ^ n) :
+    (f_nonneg : ∀ n, 0 ≤ f n)
+    (f_le_half_pow : ∀ n, f n ≤ (1 / 2) ^ n) :
     Tendsto f atTop (𝓝 0) :=
-  squeeze_zero h0 hf
+  squeeze_zero f_nonneg f_le_half_pow
     (tendsto_pow_atTop_nhds_zero_of_lt_one
       (by norm_num) (by norm_num))
 
@@ -682,9 +697,9 @@ example : Tendsto (fun n : ℕ ↦
 example : ¬ ∀ n : ℕ,
     ((n : ℝ) + 1) / (n ^ 2 + n + 1)
       ≤ 1 / n := by
-  intro h
-  have h0 := h 0
-  norm_num at h0
+  intro f_le_g
+  have f0_le_g0 := f_le_g 0
+  norm_num at f0_le_g0
 
 -- 1 / n does tend to 0
 example : Tendsto (fun n : ℕ ↦ 1 / (n : ℝ))
@@ -702,36 +717,44 @@ example (n : ℕ) :
         {
           id: 'u10l2-08',
           type: 'blank',
-          prompt: 'Sandwich `f` under `2 * (1 / (n + 1))`, a bound that holds from `n = 0`. Here `h1` is Mathlib\'s `tendsto_one_div_add_atTop_nhds_zero_nat`. Which lemma goes in the gap?',
+          prompt: 'Sandwich `f` under `2 * (1 / (n + 1))`, a bound that holds from `n = 0`. Here `one_div_to_zero` is Mathlib\'s `tendsto_one_div_add_atTop_nhds_zero_nat`. Which lemma goes in the gap?',
           code: `example (f : ℕ → ℝ)
-    (h0 : ∀ n, 0 ≤ f n)
-    (hf : ∀ n : ℕ,
+    (f_nonneg : ∀ n, 0 ≤ f n)
+    (f_le_bound : ∀ n : ℕ,
       f n ≤ 2 * (1 / ((n : ℝ) + 1)))
-    (h1 : Tendsto (fun n : ℕ ↦
-      1 / ((n : ℝ) + 1)) atTop (𝓝 0)) :
+    (one_div_to_zero : Tendsto
+      (fun n : ℕ ↦ 1 / ((n : ℝ) + 1))
+      atTop (𝓝 0)) :
     Tendsto f atTop (𝓝 0) := by
-  apply ___ h0 hf
-  simpa using h1.const_mul 2`,
+  apply ___ f_nonneg f_le_bound
+  simpa using
+    one_div_to_zero.const_mul 2`,
           bank: ['squeeze_zero', 'tendsto_const_nhds', 'Metric.tendsto_atTop', 'exists_nat_one_div_lt'],
           answer: ['squeeze_zero'],
-          explain: 'After `apply squeeze_zero h0 hf` only `2 * (1 / (n + 1)) → 0` is left, and `simpa using h1.const_mul 2` gives it. `tendsto_const_nhds` is for constant sequences and takes no hypotheses, `Metric.tendsto_atTop` is an `↔`, and `exists_nat_one_div_lt` is Archimedes, not a limit.',
+          explain: 'After `apply squeeze_zero f_nonneg f_le_bound` only `2 * (1 / (n + 1)) → 0` is left, and `simpa using one_div_to_zero.const_mul 2` gives it. `tendsto_const_nhds` is for constant sequences and takes no hypotheses, `Metric.tendsto_atTop` is an `↔`, and `exists_nat_one_div_lt` is Archimedes, not a limit.',
           lean: `open Filter Topology
 
 example (f : ℕ → ℝ)
-    (h0 : ∀ n, 0 ≤ f n)
-    (hf : ∀ n : ℕ,
+    (f_nonneg : ∀ n, 0 ≤ f n)
+    (f_le_bound : ∀ n : ℕ,
       f n ≤ 2 * (1 / ((n : ℝ) + 1)))
-    (h1 : Tendsto (fun n : ℕ ↦
-      1 / ((n : ℝ) + 1)) atTop (𝓝 0)) :
+    (one_div_to_zero : Tendsto
+      (fun n : ℕ ↦ 1 / ((n : ℝ) + 1))
+      atTop (𝓝 0)) :
     Tendsto f atTop (𝓝 0) := by
-  fail_if_success apply tendsto_const_nhds h0 hf
-  fail_if_success apply Metric.tendsto_atTop h0 hf
-  fail_if_success apply exists_nat_one_div_lt h0 hf
-  apply squeeze_zero h0 hf
-  fail_if_success simpa using h1.mul_const 2
-  simpa using h1.const_mul 2
+  fail_if_success
+    apply tendsto_const_nhds f_nonneg f_le_bound
+  fail_if_success
+    apply Metric.tendsto_atTop f_nonneg f_le_bound
+  fail_if_success
+    apply exists_nat_one_div_lt f_nonneg f_le_bound
+  apply squeeze_zero f_nonneg f_le_bound
+  fail_if_success
+    simpa using one_div_to_zero.mul_const 2
+  simpa using
+    one_div_to_zero.const_mul 2
 
--- h1 is the library lemma
+-- one_div_to_zero is the library lemma
 example : Tendsto (fun n : ℕ ↦
     1 / ((n : ℝ) + 1)) atTop (𝓝 0) :=
   tendsto_one_div_add_atTop_nhds_zero_nat`,
@@ -752,21 +775,21 @@ tendsto_nhds_unique :
     Tendsto a atTop (𝓝 M) → L = M`,
           lean: `open Filter Topology
 
-example (a : ℕ → ℝ) (h : Antitone a)
-    (hb : BddBelow (Set.range a)) :
+example (a : ℕ → ℝ) (a_anti : Antitone a)
+    (a_bdd_below : BddBelow (Set.range a)) :
     Tendsto a atTop (𝓝 (⨅ n, a n)) :=
-  tendsto_atTop_ciInf h hb
+  tendsto_atTop_ciInf a_anti a_bdd_below
 
-example (a : ℕ → ℝ) (h : Monotone a)
-    (hb : BddAbove (Set.range a)) :
+example (a : ℕ → ℝ) (a_mono : Monotone a)
+    (a_bdd_above : BddAbove (Set.range a)) :
     Tendsto a atTop (𝓝 (⨆ n, a n)) :=
-  tendsto_atTop_ciSup h hb
+  tendsto_atTop_ciSup a_mono a_bdd_above
 
 example (a : ℕ → ℝ) (L M : ℝ)
-    (h1 : Tendsto a atTop (𝓝 L))
-    (h2 : Tendsto a atTop (𝓝 M)) :
+    (a_to_L : Tendsto a atTop (𝓝 L))
+    (a_to_M : Tendsto a atTop (𝓝 M)) :
     L = M :=
-  tendsto_nhds_unique h1 h2
+  tendsto_nhds_unique a_to_L a_to_M
 
 -- the √3 recursion from a 0 = 1, on ℚ
 def ar : ℕ → ℚ
@@ -777,14 +800,14 @@ def ar : ℕ → ℚ
 #guard (List.range 4).map ar = [1, 2, 7 / 4, 97 / 56]
 
 -- so it can rise at its first step
-example (a : ℕ → ℝ) (h0 : a 0 = 1)
-    (hrec : ∀ n, a (n + 1) =
+example (a : ℕ → ℝ) (a_zero : a 0 = 1)
+    (a_succ : ∀ n, a (n + 1) =
       (a n ^ 2 + 3) / (2 * a n)) :
     ¬ Antitone a := by
-  intro h
-  have h1 := h (Nat.zero_le 1)
-  rw [hrec 0, h0] at h1
-  norm_num at h1
+  intro a_anti
+  have a1_le_a0 := a_anti (Nat.zero_le 1)
+  rw [a_succ 0, a_zero] at a1_le_a0
+  norm_num at a1_le_a0
 
 -- the range, and ⨆ as the sup of the range
 example (a : ℕ → ℝ) :
@@ -795,69 +818,82 @@ example (a : ℕ → ℝ) :
         {
           id: 'u10l2-10',
           type: 'choice',
-          prompt: 'On paper you check `a (n + 1) ≤ a n`, but `Antitone a` compares every pair `m ≤ n`. From `h : ∀ n, a (n + 1) ≤ a n`, which term proves `Antitone a`?',
-          options: ['`antitone_nat_of_succ_le h`', '`monotone_nat_of_le_succ h`', '`antitone_nat_of_le_succ h`', '`h`'],
+          prompt: 'On paper you check `a (n + 1) ≤ a n`, but `Antitone a` compares every pair `m ≤ n`. From `a_next_le : ∀ n, a (n + 1) ≤ a n`, which term proves `Antitone a`?',
+          options: ['`antitone_nat_of_succ_le a_next_le`', '`monotone_nat_of_le_succ a_next_le`', '`antitone_nat_of_le_succ a_next_le`', '`a_next_le`'],
           answer: 0,
-          explain: 'Read the name: `antitone`, for `nat`-indexed sequences, `of` the hypothesis `succ_le`, that is `a (n + 1) ≤ a n`; Mathlib does the induction. `monotone_nat_of_le_succ` is the increasing twin, `antitone_nat_of_le_succ` does not exist, and `h` only compares neighbours.',
+          explain: 'Read the name: `antitone`, for `nat`-indexed sequences, `of` the hypothesis `succ_le`, that is `a (n + 1) ≤ a n`; Mathlib does the induction. `monotone_nat_of_le_succ` is the increasing twin, `antitone_nat_of_le_succ` does not exist, and `a_next_le` only compares neighbours.',
           lean: `example (a : ℕ → ℝ)
-    (h : ∀ n, a (n + 1) ≤ a n) :
+    (a_next_le : ∀ n, a (n + 1) ≤ a n) :
     Antitone a := by
-  fail_if_success exact monotone_nat_of_le_succ h
-  fail_if_success exact antitone_nat_of_le_succ h
-  fail_if_success exact h
-  exact antitone_nat_of_succ_le h
+  fail_if_success
+    exact monotone_nat_of_le_succ a_next_le
+  fail_if_success
+    exact antitone_nat_of_le_succ a_next_le
+  fail_if_success exact a_next_le
+  exact antitone_nat_of_succ_le a_next_le
 
 example (a : ℕ → ℝ)
-    (h : ∀ n, a n ≤ a (n + 1)) :
+    (a_le_next : ∀ n, a n ≤ a (n + 1)) :
     Monotone a :=
-  monotone_nat_of_le_succ h`,
+  monotone_nat_of_le_succ a_le_next`,
         },
         {
           id: 'u10l2-11',
           type: 'blank',
-          prompt: 'The tail `b n = a (n + 1)` of the √3 recursion falls from term to term (`h`) and is bounded below (`hb`). Which lemma gives its limit?',
+          prompt: 'The tail `b n = a (n + 1)` of the √3 recursion falls from term to term (`b_next_le`) and is bounded below (`b_bdd_below`). Which lemma gives its limit?',
           code: `example (b : ℕ → ℝ)
-    (h : ∀ n, b (n + 1) ≤ b n)
-    (hb : BddBelow (Set.range b)) :
+    (b_next_le : ∀ n, b (n + 1) ≤ b n)
+    (b_bdd_below :
+      BddBelow (Set.range b)) :
     Tendsto b atTop (𝓝 (⨅ n, b n)) :=
-  ___ (antitone_nat_of_succ_le h) hb`,
+  ___
+    (antitone_nat_of_succ_le b_next_le)
+    b_bdd_below`,
           bank: ['tendsto_atTop_ciInf', 'tendsto_atTop_ciSup', 'tendsto_nhds_unique', 'squeeze_zero'],
           answer: ['tendsto_atTop_ciInf'],
-          explain: 'Monotone convergence, falling version: `antitone_nat_of_succ_le h` turns the neighbour test into `Antitone b`, and `tendsto_atTop_ciInf` gives the limit `⨅ n, b n`. `ciSup` is the rising twin and needs `BddAbove`: `⨆` of an unbounded sequence is the junk `0`. `tendsto_nhds_unique` compares two limits.',
+          explain: 'Monotone convergence, falling version: `antitone_nat_of_succ_le b_next_le` turns the neighbour test into `Antitone b`, and `tendsto_atTop_ciInf` gives the limit `⨅ n, b n`. `ciSup` is the rising twin and needs `BddAbove`: `⨆` of an unbounded sequence is the junk `0`. `tendsto_nhds_unique` compares two limits.',
           lean: `open Filter Topology
 
 example (b : ℕ → ℝ)
-    (h : ∀ n, b (n + 1) ≤ b n)
-    (hb : BddBelow (Set.range b)) :
+    (b_next_le : ∀ n, b (n + 1) ≤ b n)
+    (b_bdd_below :
+      BddBelow (Set.range b)) :
     Tendsto b atTop (𝓝 (⨅ n, b n)) :=
-  tendsto_atTop_ciInf (antitone_nat_of_succ_le h) hb
+  tendsto_atTop_ciInf
+    (antitone_nat_of_succ_le b_next_le)
+    b_bdd_below
 
 example (b : ℕ → ℝ)
-    (h : ∀ n, b (n + 1) ≤ b n)
-    (hb : BddBelow (Set.range b)) :
+    (b_next_le : ∀ n, b (n + 1) ≤ b n)
+    (b_bdd_below :
+      BddBelow (Set.range b)) :
     Tendsto b atTop (𝓝 (⨅ n, b n)) := by
-  have ha := antitone_nat_of_succ_le h
-  fail_if_success exact tendsto_atTop_ciSup ha hb
-  fail_if_success exact tendsto_nhds_unique ha hb
-  fail_if_success exact squeeze_zero ha hb
-  exact tendsto_atTop_ciInf ha hb
+  have b_anti := antitone_nat_of_succ_le b_next_le
+  fail_if_success
+    exact tendsto_atTop_ciSup b_anti b_bdd_below
+  fail_if_success
+    exact tendsto_nhds_unique b_anti b_bdd_below
+  fail_if_success
+    exact squeeze_zero b_anti b_bdd_below
+  exact tendsto_atTop_ciInf b_anti b_bdd_below
 
 -- ⨆ of an unbounded sequence is the junk 0
 example : ⨆ n : ℕ, (n : ℝ) = 0 := by
   apply Real.iSup_of_not_bddAbove
-  rintro ⟨M, hM⟩
-  obtain ⟨n, hn⟩ := exists_nat_gt M
-  have := hM ⟨n, rfl⟩
+  rintro ⟨M, M_upper_bound⟩
+  obtain ⟨n, M_lt_n⟩ := exists_nat_gt M
+  have n_le_M := M_upper_bound ⟨n, rfl⟩
   linarith`,
         },
         {
           id: 'u10l2-12',
           type: 'order',
           prompt: 'In the √3 recursion `a (n + 1) = (a n ^ 2 + 3) / (2 * a n)` with `a 0 > 0`, each new term is at least `√3`. `le_div_iff₀` clears the denominator; `norm_num` proves `√3 ^ 2 = 3`. Order the proof.',
-          given: `example (x : ℝ) (hx : 0 < x) :
+          given: `example (x : ℝ) (x_pos : 0 < x) :
     √3 ≤ (x ^ 2 + 3) / (2 * x) := by`,
           lines: [
-            '  have h3 : √3 ^ 2 = 3 := by norm_num',
+            '  have sq_sqrt3 : √3 ^ 2 = 3 := by',
+            '    norm_num',
             '  rw [le_div_iff₀ (by positivity)]',
             '  nlinarith [sq_nonneg (x - √3)]',
           ],
@@ -866,15 +902,16 @@ example : ⨆ n : ℕ, (n : ℝ) = 0 := by
             '  rw [le_div_iff (by positivity)]',
             '  nlinarith [sq_nonneg (x + √3)]',
           ],
-          alt: [['  rw [le_div_iff₀ (by positivity)]', '  have h3 : √3 ^ 2 = 3 := by norm_num', '  nlinarith [sq_nonneg (x - √3)]']],
-          explain: 'The `rw` turns the goal into `√3 * (2 * x) ≤ x ^ 2 + 3`; `div_le_iff₀` is for a fraction on the left, and `le_div_iff` without `₀` no longer exists. Then `(x - √3) ^ 2 ≥ 0` expands to exactly this, once `nlinarith` knows `√3 ^ 2 = 3`.',
-          lean: `example (x : ℝ) (hx : 0 < x) :
+          alt: [['  rw [le_div_iff₀ (by positivity)]', '  have sq_sqrt3 : √3 ^ 2 = 3 := by', '    norm_num', '  nlinarith [sq_nonneg (x - √3)]']],
+          explain: 'The `rw` turns the goal into `√3 * (2 * x) ≤ x ^ 2 + 3`; `div_le_iff₀` is for a fraction on the left, and `le_div_iff` without `₀` no longer exists. Then `(x - √3) ^ 2 ≥ 0` expands to exactly this, once `nlinarith` knows `sq_sqrt3 : √3 ^ 2 = 3`.',
+          lean: `example (x : ℝ) (x_pos : 0 < x) :
     √3 ≤ (x ^ 2 + 3) / (2 * x) := by
-  have h3 : √3 ^ 2 = 3 := by norm_num
+  have sq_sqrt3 : √3 ^ 2 = 3 := by
+    norm_num
   -- the two wrong rewrites fail
-  have h2x : 0 < 2 * x := by positivity
-  fail_if_success rw [div_le_iff₀ h2x]
-  fail_if_success rw [le_div_iff h2x]
+  have two_x_pos : 0 < 2 * x := by positivity
+  fail_if_success rw [div_le_iff₀ two_x_pos]
+  fail_if_success rw [le_div_iff two_x_pos]
   -- nlinarith cannot go before the rw
   fail_if_success nlinarith [sq_nonneg (x - √3)]
   fail_if_success nlinarith [sq_nonneg (x + √3)]
@@ -883,12 +920,13 @@ example : ⨆ n : ℕ, (n : ℝ) = 0 := by
   nlinarith [sq_nonneg (x - √3)]
 
 -- the alt order: rw first, then have
-example (x : ℝ) (hx : 0 < x) :
+example (x : ℝ) (x_pos : 0 < x) :
     √3 ≤ (x ^ 2 + 3) / (2 * x) := by
   rw [le_div_iff₀ (by positivity)]
   -- nlinarith needs √3 ^ 2 = 3
   fail_if_success nlinarith [sq_nonneg (x - √3)]
-  have h3 : √3 ^ 2 = 3 := by norm_num
+  have sq_sqrt3 : √3 ^ 2 = 3 := by
+    norm_num
   nlinarith [sq_nonneg (x - √3)]
 
 -- by hand: Real.sq_sqrt needs 0 ≤ 3
@@ -900,46 +938,46 @@ example : √3 ^ 2 = 3 :=
           type: 'type',
           prompt: 'Last step of the √3 recursion: `b n = a (n + 1)` tends to `L`, and by the algebra of limits also to `(L ^ 2 + 3) / (2 * L)`. Type the lemma that fills the gap.',
           code: `example (b : ℕ → ℝ) (L : ℝ)
-    (h1 : Tendsto b atTop (𝓝 L))
-    (h2 : Tendsto b atTop
+    (b_to_L : Tendsto b atTop (𝓝 L))
+    (b_to_quot : Tendsto b atTop
       (𝓝 ((L ^ 2 + 3) / (2 * L)))) :
     L = (L ^ 2 + 3) / (2 * L) :=
-  ___ h1 h2`,
+  ___ b_to_L b_to_quot`,
           answer: 'tendsto_nhds_unique',
           placeholder: 'lemma name',
-          explain: 'A sequence of reals has at most one limit, so the two are equal. Every `a (n + 1) ≥ √3`, so `L ≥ √3 > 0`; that is also why `h2` holds, as the quotient rule needs `2 * L ≠ 0`. Clearing the denominator then gives `L ^ 2 = 3`, and `L > 0` rules out `-√3`: `L = √3`.',
+          explain: 'A sequence of reals has at most one limit, so the two are equal. Every `a (n + 1) ≥ √3`, so `L ≥ √3 > 0`; that is also why `b_to_quot` holds, as the quotient rule needs `2 * L ≠ 0`. Clearing the denominator then gives `L ^ 2 = 3`, and `L > 0` rules out `-√3`: `L = √3`.',
           lean: `open Filter Topology
 
 example (b : ℕ → ℝ) (L : ℝ)
-    (h1 : Tendsto b atTop (𝓝 L))
-    (h2 : Tendsto b atTop
+    (b_to_L : Tendsto b atTop (𝓝 L))
+    (b_to_quot : Tendsto b atTop
       (𝓝 ((L ^ 2 + 3) / (2 * L)))) :
     L = (L ^ 2 + 3) / (2 * L) :=
-  tendsto_nhds_unique h1 h2
+  tendsto_nhds_unique b_to_L b_to_quot
 
--- where h1 and h2 come from
-example (a : ℕ → ℝ) (L : ℝ) (hL : L ≠ 0)
-    (hrec : ∀ n, a (n + 1) =
+-- where b_to_L and b_to_quot come from
+example (a : ℕ → ℝ) (L : ℝ) (L_ne_zero : L ≠ 0)
+    (a_succ : ∀ n, a (n + 1) =
       (a n ^ 2 + 3) / (2 * a n))
-    (ha : Tendsto a atTop (𝓝 L)) :
+    (a_to_L : Tendsto a atTop (𝓝 L)) :
     L = (L ^ 2 + 3) / (2 * L) := by
-  have h1 : Tendsto (fun n ↦ a (n + 1))
+  have b_to_L : Tendsto (fun n ↦ a (n + 1))
       atTop (𝓝 L) :=
-    ha.comp (tendsto_add_atTop_nat 1)
-  have h2 : Tendsto (fun n ↦ a (n + 1))
+    a_to_L.comp (tendsto_add_atTop_nat 1)
+  have b_to_quot : Tendsto (fun n ↦ a (n + 1))
       atTop (𝓝 ((L ^ 2 + 3) / (2 * L))) := by
-    simp only [hrec]
-    exact ((ha.pow 2).add tendsto_const_nhds).div
-      (ha.const_mul 2) (by simpa using hL)
-  exact tendsto_nhds_unique h1 h2
+    simp only [a_succ]
+    exact ((a_to_L.pow 2).add tendsto_const_nhds).div
+      (a_to_L.const_mul 2) (by simpa using L_ne_zero)
+  exact tendsto_nhds_unique b_to_L b_to_quot
 
 -- and then L = √3
-example (L : ℝ) (hL : 0 < L)
-    (h : L = (L ^ 2 + 3) / (2 * L)) :
+example (L : ℝ) (L_pos : 0 < L)
+    (L_eq : L = (L ^ 2 + 3) / (2 * L)) :
     L = √3 := by
-  field_simp at h
-  have h2 : L ^ 2 = 3 := by nlinarith
-  rw [← h2, Real.sqrt_sq hL.le]`,
+  field_simp at L_eq
+  have L_sq : L ^ 2 = 3 := by nlinarith
+  rw [← L_sq, Real.sqrt_sq L_pos.le]`,
         },
       ],
     },
@@ -1009,7 +1047,7 @@ example : (2 / 3 : ℝ) < Real.pi / 4 ∧
           title: 'Cauchy, in Mathlib',
           text: `\`CauchySeq u\` says the terms of \`u\` get arbitrarily close **to each other**. Mathlib defines it with filters, and \`rw [Metric.cauchySeq_iff']\` turns it into ε–N form, comparing each later term with \`u N\`. (The unprimed \`Metric.cauchySeq_iff\` uses two indices \`m, n ≥ N\`, as on paper.)
 
-Convergent implies Cauchy in any metric space: \`h.cauchySeq\` for \`h : Tendsto u atTop (𝓝 l)\`. The converse needs completeness, which \`ℝ\` has: \`cauchySeq_tendsto_of_complete hc\` gives \`∃ x, Tendsto u atTop (𝓝 x)\`. After the \`rw\` below, the goal is:`,
+Convergent implies Cauchy in any metric space: \`u_to_l.cauchySeq\` for \`u_to_l : Tendsto u atTop (𝓝 l)\`. The converse needs completeness, which \`ℝ\` has: from \`u_cauchy : CauchySeq u\`, \`cauchySeq_tendsto_of_complete u_cauchy\` gives \`∃ x, Tendsto u atTop (𝓝 x)\`. After the \`rw\` below, the goal is:`,
           code: `example (u : ℕ → ℝ) :
     CauchySeq u := by
   rw [Metric.cauchySeq_iff']`,
@@ -1019,17 +1057,17 @@ Convergent implies Cauchy in any metric space: \`h.cauchySeq\` for \`h : Tendsto
           lean: `open Filter Topology
 
 example (u : ℕ → ℝ)
-    (h : ∀ ε > 0, ∃ N, ∀ n ≥ N,
+    (u_cauchy_εN : ∀ ε > 0, ∃ N, ∀ n ≥ N,
       dist (u n) (u N) < ε) :
     CauchySeq u := by
   rw [Metric.cauchySeq_iff']
-  exact h
+  exact u_cauchy_εN
 
 -- convergent ⇒ Cauchy ⇒ convergent
 example (u : ℕ → ℝ) (l : ℝ)
-    (h : Tendsto u atTop (𝓝 l)) :
+    (u_to_l : Tendsto u atTop (𝓝 l)) :
     ∃ x, Tendsto u atTop (𝓝 x) :=
-  cauchySeq_tendsto_of_complete h.cauchySeq`,
+  cauchySeq_tendsto_of_complete u_to_l.cauchySeq`,
         },
         {
           id: 'u10l3-04',
@@ -1048,50 +1086,62 @@ example (u : ℕ → ℝ) (l : ℝ)
           type: 'order',
           prompt: 'The Leibniz sums satisfy |s n − s m| ≤ 1/(2m + 1) ≤ 1/(m + 1) for m ≤ n. Prove that such an estimate makes `s` Cauchy; Archimedes has already produced `N`.',
           given: `example (s : ℕ → ℝ)
-    (h : ∀ m n, m ≤ n →
+    (s_gap_le : ∀ m n, m ≤ n →
       |s n - s m| ≤ 1 / (m + 1)) :
     CauchySeq s := by
   rw [Metric.cauchySeq_iff']
-  intro ε hε
-  obtain ⟨N, hN⟩ :=
-    exists_nat_one_div_lt hε`,
-          lines: ['  use N', '  intro n hn', '  rw [Real.dist_eq]', '  exact lt_of_le_of_lt (h N n hn) hN'],
-          distractors: ['  exact lt_of_le_of_lt (h n N hn) hN', '  exact hN'],
-          explain: 'The primed form compares each term with `s N`, so the estimate is used as `h N n hn : |s n - s N| ≤ 1 / (↑N + 1)`, and Archimedes\' `hN` finishes. `h n N` would need `n ≤ N`. `rw [Real.dist_eq]` displays `dist` as `|s n - s N|`. The same shape as the proof that `1 / (n + 1) → 0`.',
+  intro ε ε_pos
+  obtain ⟨N, one_div_lt_ε⟩ :=
+    exists_nat_one_div_lt ε_pos`,
+          lines: [
+            '  use N',
+            '  intro n n_ge_N',
+            '  rw [Real.dist_eq]',
+            '  exact lt_of_le_of_lt',
+            '    (s_gap_le N n n_ge_N) one_div_lt_ε',
+          ],
+          distractors: ['    (s_gap_le n N n_ge_N) one_div_lt_ε', '  exact one_div_lt_ε'],
+          explain: 'The primed form compares each term with `s N`, so the estimate is used as `s_gap_le N n n_ge_N : |s n - s N| ≤ 1 / (↑N + 1)`, and Archimedes\' `one_div_lt_ε` finishes. `s_gap_le n N` would need `n ≤ N`. `rw [Real.dist_eq]` displays `dist` as `|s n - s N|`. The same shape as the proof that `1 / (n + 1) → 0`.',
           lean: `example (s : ℕ → ℝ)
-    (h : ∀ m n, m ≤ n →
+    (s_gap_le : ∀ m n, m ≤ n →
       |s n - s m| ≤ 1 / (m + 1)) :
     CauchySeq s := by
   rw [Metric.cauchySeq_iff']
-  intro ε hε
-  obtain ⟨N, hN⟩ :=
-    exists_nat_one_div_lt hε
+  intro ε ε_pos
+  obtain ⟨N, one_div_lt_ε⟩ :=
+    exists_nat_one_div_lt ε_pos
   use N
-  intro n hn
+  intro n n_ge_N
   rw [Real.dist_eq]
-  exact lt_of_le_of_lt (h N n hn) hN
+  exact lt_of_le_of_lt
+    (s_gap_le N n n_ge_N) one_div_lt_ε
 
 -- the order is forced, and the distractors fail
 example (s : ℕ → ℝ)
-    (h : ∀ m n, m ≤ n →
+    (s_gap_le : ∀ m n, m ≤ n →
       |s n - s m| ≤ 1 / (m + 1)) :
     CauchySeq s := by
   rw [Metric.cauchySeq_iff']
-  intro ε hε
-  obtain ⟨N, hN⟩ :=
-    exists_nat_one_div_lt hε
-  fail_if_success intro n hn
+  intro ε ε_pos
+  obtain ⟨N, one_div_lt_ε⟩ :=
+    exists_nat_one_div_lt ε_pos
+  fail_if_success intro n n_ge_N
   fail_if_success rw [Real.dist_eq]
   use N
   fail_if_success rw [Real.dist_eq]
-  intro n hn
-  fail_if_success exact hN
-  fail_if_success exact lt_of_le_of_lt (h n N hn) hN
+  intro n n_ge_N
+  fail_if_success exact one_div_lt_ε
+  fail_if_success
+    exact lt_of_le_of_lt
+      (s_gap_le n N n_ge_N) one_div_lt_ε
   rw [Real.dist_eq]
   -- ⊢ |s n - s N| < ε
-  fail_if_success exact hN
-  fail_if_success exact lt_of_le_of_lt (h n N hn) hN
-  exact lt_of_le_of_lt (h N n hn) hN
+  fail_if_success exact one_div_lt_ε
+  fail_if_success
+    exact lt_of_le_of_lt
+      (s_gap_le n N n_ge_N) one_div_lt_ε
+  exact lt_of_le_of_lt
+    (s_gap_le N n n_ge_N) one_div_lt_ε
 
 -- the Leibniz estimate: 1 / (2m + 1) ≤ 1 / (m + 1)
 example (m : ℕ) :
@@ -1124,23 +1174,25 @@ example : True := by
           type: 'blank',
           prompt: '`cauchySeq_of_le_geometric r C` turns steps `≤ C * r ^ n`, with `r < 1`, into `CauchySeq`. Fill in `r` and `C` for the iteration `x (n + 1) = (x n ^ 5 + 2) / 6`, `x 0 = 0`.',
           code: `example (x : ℕ → ℝ)
-    (h : ∀ n, dist (x n) (x (n + 1)) ≤
-      1 / 3 * (5 / 6) ^ n) :
+    (x_step_le : ∀ n,
+      dist (x n) (x (n + 1)) ≤
+        1 / 3 * (5 / 6) ^ n) :
     CauchySeq x :=
   cauchySeq_of_le_geometric ___ ___
-    (by norm_num) h`,
+    (by norm_num) x_step_le`,
           bank: ['(5 / 6)', '(1 / 3)', '(6 / 5)', '(5 / 6) ^ n'],
           answer: ['(5 / 6)', '(1 / 3)'],
-          explain: 'Read `h` as `C * r ^ n`: the ratio is `r = 5 / 6`, the constant is the first step, `C = x 1 - x 0 = 1 / 3`, and they go in that order; `by norm_num` proves `5 / 6 < 1`. With `6 / 5` the bound no longer matches `h` and the ratio is not below `1`; `(5 / 6) ^ n` uses an `n` not in scope.',
+          explain: 'Read `x_step_le` as `C * r ^ n`: the ratio is `r = 5 / 6`, the constant is the first step, `C = x 1 - x 0 = 1 / 3`, and they go in that order; `by norm_num` proves `5 / 6 < 1`. With `6 / 5` the bound no longer matches `x_step_le` and the ratio is not below `1`; `(5 / 6) ^ n` uses an `n` not in scope.',
           lean: `example (x : ℕ → ℝ)
-    (h : ∀ n, dist (x n) (x (n + 1)) ≤
-      1 / 3 * (5 / 6) ^ n) :
+    (x_step_le : ∀ n,
+      dist (x n) (x (n + 1)) ≤
+        1 / 3 * (5 / 6) ^ n) :
     CauchySeq x := by
   fail_if_success
     exact cauchySeq_of_le_geometric
-      (6 / 5) (1 / 3) _ h
+      (6 / 5) (1 / 3) _ x_step_le
   exact cauchySeq_of_le_geometric
-    (5 / 6) (1 / 3) (by norm_num) h
+    (5 / 6) (1 / 3) (by norm_num) x_step_le
 
 -- and 6 / 5 is not below 1
 example : ¬ ((6 : ℝ) / 5 < 1) := by norm_num
@@ -1158,31 +1210,31 @@ def xs : ℕ → ℚ
           id: 'u10l3-08',
           type: 'learn',
           title: 'Subsequences',
-          text: `A subsequence of \`a : ℕ → ℝ\` is \`a ∘ φ\`, where \`φ : ℕ → ℕ\` lists the chosen indices and \`hφ : StrictMono φ\` says they strictly increase. By definition \`(a ∘ φ) n\` is \`a (φ n)\`. The even-indexed terms, for instance, are \`a ∘ (fun n ↦ 2 * n)\`.
+          text: `A subsequence of \`a : ℕ → ℝ\` is \`a ∘ φ\`, where \`φ : ℕ → ℕ\` lists the chosen indices and \`φ_mono : StrictMono φ\` says they strictly increase. By definition \`(a ∘ φ) n\` is \`a (φ n)\`. The even-indexed terms, for instance, are \`a ∘ (fun n ↦ 2 * n)\`.
 
-The indices never fall behind: \`StrictMono.id_le\` states \`id ≤ φ\`, so \`hφ.id_le n : id n ≤ φ n\`, which Lean accepts as \`n ≤ φ n\`. And they go to infinity: \`hφ.tendsto_atTop : Tendsto φ atTop atTop\`.`,
+The indices never fall behind: \`StrictMono.id_le\` states \`id ≤ φ\`, so \`φ_mono.id_le n : id n ≤ φ n\`, which Lean accepts as \`n ≤ φ n\`. And they go to infinity: \`φ_mono.tendsto_atTop : Tendsto φ atTop atTop\`.`,
           code: `example (φ : ℕ → ℕ)
-    (hφ : StrictMono φ) (n : ℕ) :
+    (φ_mono : StrictMono φ) (n : ℕ) :
     n ≤ φ n :=
-  hφ.id_le n`,
+  φ_mono.id_le n`,
           lean: `open Filter Topology
 
 example (φ : ℕ → ℕ)
-    (hφ : StrictMono φ) (n : ℕ) :
+    (φ_mono : StrictMono φ) (n : ℕ) :
     n ≤ φ n :=
-  hφ.id_le n
+  φ_mono.id_le n
 
 example (a : ℕ → ℝ) (φ : ℕ → ℕ) (n : ℕ) :
     (a ∘ φ) n = a (φ n) :=
   rfl
 
 example (φ : ℕ → ℕ)
-    (hφ : StrictMono φ) :
+    (φ_mono : StrictMono φ) :
     Tendsto φ atTop atTop :=
-  hφ.tendsto_atTop
+  φ_mono.tendsto_atTop
 
 example : StrictMono (fun n : ℕ ↦ 2 * n) := by
-  intro a b h
+  intro a b a_lt_b
   dsimp only
   omega`,
         },
@@ -1204,12 +1256,12 @@ example : StrictMono (fun n : ℕ ↦ 2 * n) := by
 
 -- both maps are strictly increasing
 example : StrictMono (fun n : ℕ ↦ 2 * n + 1) := by
-  intro a b h
+  intro a b a_lt_b
   dsimp only
   omega
 
 example : StrictMono (fun n : ℕ ↦ 2 * n - 1) := by
-  intro a b h
+  intro a b a_lt_b
   dsimp only
   omega`,
         },
@@ -1271,76 +1323,81 @@ example : closure (Set.Ioc (0 : ℝ) 1) = Set.Icc 0 1 :=
 example : ProperSpace ℝ := inferInstance
 
 -- Bolzano–Weierstrass on (0, 1]: the limit lies in [0, 1]
-example (x : ℕ → ℝ) (hx : ∀ n, x n ∈ Set.Ioc 0 1) :
+example (x : ℕ → ℝ) (x_mem : ∀ n, x n ∈ Set.Ioc 0 1) :
     ∃ a ∈ Set.Icc (0 : ℝ) 1, ∃ φ : ℕ → ℕ,
       StrictMono φ ∧ Tendsto (x ∘ φ) atTop (𝓝 a) := by
-  obtain ⟨a, ha, φ, hφ, hlim⟩ :=
-    tendsto_subseq_of_bounded (Metric.isBounded_Ioc 0 1) hx
-  rw [closure_Ioc (by norm_num)] at ha
-  exact ⟨a, ha, φ, hφ, hlim⟩`,
+  obtain ⟨a, a_mem, φ, φ_mono, subseq_to_a⟩ :=
+    tendsto_subseq_of_bounded (Metric.isBounded_Ioc 0 1) x_mem
+  rw [closure_Ioc (by norm_num)] at a_mem
+  exact ⟨a, a_mem, φ, φ_mono, subseq_to_a⟩`,
         },
         {
           id: 'u10l3-12',
           type: 'blank',
-          prompt: 'A subsequence of a convergent sequence has the same limit. `ha.comp` composes the limit `ha` with a limit of the index map. Finish the proof.',
+          prompt: 'A subsequence of a convergent sequence has the same limit. `a_to_l.comp` composes the limit `a_to_l` with a limit of the index map. Finish the proof.',
           code: `example (a : ℕ → ℝ) (l : ℝ)
-    (φ : ℕ → ℕ) (hφ : StrictMono φ)
-    (ha : Tendsto a atTop (𝓝 l)) :
+    (φ : ℕ → ℕ) (φ_mono : StrictMono φ)
+    (a_to_l : Tendsto a atTop (𝓝 l)) :
     Tendsto (a ∘ φ) atTop (𝓝 l) :=
-  ha.comp ___`,
-          bank: ['hφ.tendsto_atTop', 'hφ', 'hφ.id_le', 'ha'],
-          answer: ['hφ.tendsto_atTop'],
-          explain: '`φ` sends `atTop` to `atTop`, and `a` sends `atTop` to `𝓝 l`, so `a ∘ φ` sends `atTop` to `𝓝 l`. `Tendsto.comp` needs that first limit, `hφ.tendsto_atTop`. `hφ` only says `StrictMono φ`, and `hφ.id_le` is the inequality `id ≤ φ`: neither is a limit.',
+  a_to_l.comp ___`,
+          bank: ['φ_mono.tendsto_atTop', 'φ_mono', 'φ_mono.id_le', 'a_to_l'],
+          answer: ['φ_mono.tendsto_atTop'],
+          explain: '`φ` sends `atTop` to `atTop`, and `a` sends `atTop` to `𝓝 l`, so `a ∘ φ` sends `atTop` to `𝓝 l`. `Tendsto.comp` needs that first limit, `φ_mono.tendsto_atTop`. `φ_mono` only says `StrictMono φ`, and `φ_mono.id_le` is the inequality `id ≤ φ`: neither is a limit.',
           lean: `open Filter Topology
 
 example (a : ℕ → ℝ) (l : ℝ)
-    (φ : ℕ → ℕ) (hφ : StrictMono φ)
-    (ha : Tendsto a atTop (𝓝 l)) :
+    (φ : ℕ → ℕ) (φ_mono : StrictMono φ)
+    (a_to_l : Tendsto a atTop (𝓝 l)) :
     Tendsto (a ∘ φ) atTop (𝓝 l) := by
-  fail_if_success exact ha.comp hφ
-  fail_if_success exact ha.comp hφ.id_le
-  fail_if_success exact ha.comp ha
-  exact ha.comp hφ.tendsto_atTop`,
+  fail_if_success exact a_to_l.comp φ_mono
+  fail_if_success exact a_to_l.comp φ_mono.id_le
+  fail_if_success exact a_to_l.comp a_to_l
+  exact a_to_l.comp φ_mono.tendsto_atTop`,
         },
         {
           id: 'u10l3-13',
           type: 'order',
           prompt: 'The same fact by hand, with `ConvergesTo` from earlier lessons. Put the proof in order.',
           given: `theorem sub_conv (a : ℕ → ℝ) (l : ℝ)
-    (φ : ℕ → ℕ) (hφ : StrictMono φ)
-    (ha : ConvergesTo a l) :
-    ConvergesTo (a ∘ φ) l := by`,
+    (φ : ℕ → ℕ) (φ_mono : StrictMono φ)
+    (a_to_l : ConvergesTo a l) :
+    ConvergesTo (a ∘ φ) l := by
+  intro ε ε_pos`,
           lines: [
-            '  intro ε hε',
-            '  obtain ⟨N, hN⟩ := ha ε hε',
+            '  obtain ⟨N, close_after_N⟩ :=',
+            '    a_to_l ε ε_pos',
             '  use N',
-            '  intro n hn',
-            '  have h1 : n ≤ φ n := hφ.id_le n',
-            '  exact hN (φ n) (by omega)',
+            '  intro n n_ge_N',
+            '  have n_le_φn : n ≤ φ n :=',
+            '    φ_mono.id_le n',
+            '  exact close_after_N (φ n) (by omega)',
           ],
-          distractors: ['  exact hN n hn', '  have h1 : φ n ≤ n := hφ.id_le n'],
-          explain: 'The goal `|(a ∘ φ) n - l| < ε` is `|a (φ n) - l| < ε` by definition, so `hN` needs the index `φ n`, not `n`, and `φ n ≥ N`, which `omega` gets from `hn` and `h1 : n ≤ φ n`. Write that type out: `have h1 := hφ.id_le n` records `id n ≤ φ n`, and `omega` does not see through `id`.',
+          distractors: ['  exact close_after_N n n_ge_N', '  have φn_le_n : φ n ≤ n :='],
+          explain: 'The goal `|(a ∘ φ) n - l| < ε` is `|a (φ n) - l| < ε` by definition, so `close_after_N` needs the index `φ n`, not `n`, and `φ n ≥ N`, which `omega` gets from `n_ge_N` and `n_le_φn : n ≤ φ n`. Write that type out: `have n_le_φn := φ_mono.id_le n` records `id n ≤ φ n`, and `omega` does not see through `id`.',
           lean: `def ConvergesTo (a : ℕ → ℝ) (l : ℝ) :
     Prop :=
   ∀ ε > 0, ∃ N, ∀ n ≥ N,
     |a n - l| < ε
 
 theorem sub_conv (a : ℕ → ℝ) (l : ℝ)
-    (φ : ℕ → ℕ) (hφ : StrictMono φ)
-    (ha : ConvergesTo a l) :
+    (φ : ℕ → ℕ) (φ_mono : StrictMono φ)
+    (a_to_l : ConvergesTo a l) :
     ConvergesTo (a ∘ φ) l := by
-  intro ε hε
-  obtain ⟨N, hN⟩ := ha ε hε
+  intro ε ε_pos
+  obtain ⟨N, close_after_N⟩ :=
+    a_to_l ε ε_pos
   use N
-  intro n hn
-  fail_if_success exact hN n hn
+  intro n n_ge_N
+  fail_if_success exact close_after_N n n_ge_N
   fail_if_success
-    have h1 : φ n ≤ n := hφ.id_le n
-  -- without the type, h1 : id n ≤ φ n defeats omega
+    have φn_le_n : φ n ≤ n :=
+      φ_mono.id_le n
+  -- without the type, n_le_φn : id n ≤ φ n defeats omega
   fail_if_success
-    (have h1 := hφ.id_le n; exact hN (φ n) (by omega))
-  have h1 : n ≤ φ n := hφ.id_le n
-  exact hN (φ n) (by omega)`,
+    (have n_le_φn := φ_mono.id_le n; exact close_after_N (φ n) (by omega))
+  have n_le_φn : n ≤ φ n :=
+    φ_mono.id_le n
+  exact close_after_N (φ n) (by omega)`,
         },
       ],
     },

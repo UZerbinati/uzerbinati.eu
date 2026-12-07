@@ -177,6 +177,7 @@ devices syncing in random orders.
 node tools/validate.mjs          # structure, widths, markup; exit 1 on error
 node tools/validate.mjs u4       # one unit
 node tools/build-check.mjs       # writes tools/Check.lean (git-ignored)
+node tools/build-check.mjs out.lean u4   # one unit's snippets only
 ```
 
 `tools/Check.lean` puts every exercise's `lean` snippet (the code that should
@@ -228,6 +229,57 @@ Item types (every item has `id: 'u4l1-07'` and `type`):
 
 To add a unit: create `course/u11.js`, then add its `<script>` tag to
 `index.html` and its path to `OPTIONAL` in `sw.js`.
+
+### Naming proofs
+
+Hypotheses and other proofs are named for the learner, not for Lean: a name
+says what the proof proves, so nobody has to decode `hpq` or `h₂`. Mathlib's
+terse habit (`h`, `hp`, `hpq`, `hε`, `h₁`) is taught once, at the end of
+Unit 3 (`u3l3-14`), so that learners can read Mathlib; the course itself keeps
+the readable names everywhere, Write Lean tasks included.
+
+- **Stories** (Unit 3's learn cards): statements are Capitalised
+  (`Rain Wet : Prop`), their proofs lowercase (`rain : Rain`,
+  `rain_wets : Rain → Wet`).
+- **Letters**: `proof_p : p`, `p_to_q : p → q`, `pq_to_r : p → q → r`,
+  `p_and_q : p ∧ q`, `p_or_q : p ∨ q`, `not_p : ¬p`, `p_iff_q : p ↔ q`; the
+  two functions given to `Or.elim` are `case_p` and `case_q`.
+- **Order and signs**, in Mathlib's lemma vocabulary, so the names rehearse
+  Unit 8's lemma-name guessing: `x_pos : 0 < x`, `x_nonneg : 0 ≤ x`,
+  `x_neg : x < 0`, `x_nonpos : x ≤ 0`, `x_ne_zero : x ≠ 0`, `a_lt_b : a < b`,
+  `a_le_b : a ≤ b`, `a_ne_b : a ≠ b`, `one_lt_x : 1 < x`, `x_lt_two : x < 2`,
+  `n_ge_N : n ≥ N`. Small numbers are words, as in Mathlib (`zero`, `one`,
+  `two`); others may be digits (`a_eq_5`).
+- **Equations**: `a_eq_b : a = b`; when a side is a longer expression, name
+  the subject: `x_eq : x = 2 * y`, `sum_eq : …`.
+- **Properties**, subject first: `f_cont : Continuous f`,
+  `a_mono : Monotone a`, `s_nonempty : s.Nonempty`, `s_bdd : BddAbove s`,
+  `s_sub_t : s ⊆ t`, `n_even : Even n`, `x_mem_s : x ∈ s`,
+  `a_to_l : Tendsto a atTop (𝓝 l)` (also for `ConvergesTo a l`).
+- **Quantified hypotheses**: a short phrase for what they say:
+  `f_le_one : ∀ x, f x ≤ 1`, `f_has_root : ∃ x, f x = 0`,
+  `x_le_all : ∀ ε > 0, x ≤ ε`.
+- **Names that tactics introduce** follow the same rules: `intro proof_p`,
+  `intro ε ε_pos`, `intro n n_ge_N`,
+  `obtain ⟨x, fx_eq_zero⟩ := f_has_root`,
+  `obtain ⟨N, close_after_N⟩ := a_to_l ε ε_pos`,
+  `rcases p_or_q with proof_p | proof_q`,
+  `rcases le_total a b with a_le_b | b_le_a`, `by_contra not_x_pos`, and
+  `have x_sq_nonneg : 0 ≤ x ^ 2 := …` rather than `have h : …`. An anonymous
+  `have :` (giving `this`) only where `this` is the point.
+- **Induction**: the step case is `| succ k claim_k =>`, `claim_k` being the
+  claim for `k` (textbooks and Mathlib say `ih`, the induction hypothesis);
+  for a tree, `claim_l` and `claim_r`.
+- **Quoted Lean** is quoted as Lean prints it. Output that shows the
+  exercise's own hypotheses (goal views, `exact?`'s "Try this") uses the
+  exercise's names; Mathlib's own binder names (`h₁ h₂` in `le_trans`'s
+  source) stay as they are.
+- **Phone limits still hold** (40-character code lines, typed answers of at
+  most 40 characters, tiles of at most 22, match items of at most 26): put one
+  hypothesis per line before shortening a name, and if a name must shrink,
+  pick a shorter phrase (`x_pos`), never a cryptic one.
+- A name never lies about its type, except in `u3l2-13`, whose point is that
+  Lean does not read names.
 
 ## Deploying
 

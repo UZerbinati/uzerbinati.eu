@@ -7,44 +7,45 @@ LeanCourse.unit({
   guide: [
     {
       title: 'Four moves',
-      text: 'Almost every quantifier step is one of four moves. To **prove** `∀ x, P x`, fix an arbitrary point: `intro x`. To **use** `h : ∀ x, P x`, plug in a point: `h 3 : P 3`, or `specialize h 3`. To **prove** `∃ x, P x`, name a witness: `use 3`, or the pair `⟨3, proof⟩`. To **use** `h : ∃ x, P x`, unpack it: `obtain ⟨x, hx⟩ := h`.\n\nIn the goal view Lean writes `∀ (x : ℝ), P x` with brackets, and `∃ x, P x` with the type hidden.',
+      text: 'Almost every quantifier step is one of four moves. To **prove** `∀ x, P x`, fix an arbitrary point: `intro x`. To **use** `forall_P : ∀ x, P x`, plug in a point: `forall_P 3 : P 3`, or `specialize forall_P 3`. To **prove** `∃ x, P x`, name a witness: `use 3`, or the pair `⟨3, proof⟩`. To **use** `exists_P : ∃ x, P x`, unpack it: `obtain ⟨x, Px⟩ := exists_P` gives a fresh `x` and `Px : P x`.\n\nIn the goal view Lean writes `∀ (x : ℝ), P x` with brackets, and `∃ x, P x` with the type hidden.',
       code: `-- prove ∀:  intro x
--- use ∀:    h 3   or   specialize h 3
+-- use ∀:    forall_P 3
+--      or:  specialize forall_P 3
 -- prove ∃:  use 3   or   ⟨3, proof⟩
--- use ∃:    obtain ⟨x, hx⟩ := h`,
+-- use ∃:    obtain ⟨x, Px⟩ := exists_P`,
     },
     {
       title: 'Binder shorthand',
-      text: '`∀ ε > 0, P ε` is short for `∀ ε, ε > 0 → P ε`: a number, then a fact about it. So `intro ε hε` takes two names, and using `h` needs two arguments, `h 1 h1` with `h1 : 1 > 0`. Dually, `∃ δ > 0, Q δ` means `∃ δ, δ > 0 ∧ Q δ`, which unpacks into three pieces. The same shorthand works with `<`, `≥`, `≤` and `∈`.',
-      code: `intro ε hε
-obtain ⟨δ, hδ, hQ⟩ := h`,
+      text: '`∀ ε > 0, P ε` is short for `∀ ε, ε > 0 → P ε`: a number, then a fact about it. So `intro ε ε_pos` takes two names, and using `x_le_all : ∀ ε > 0, x ≤ ε` needs two arguments, `x_le_all 1 one_pos` with `one_pos : 1 > 0`. Dually, `exists_Q : ∃ δ > 0, Q δ` means `∃ δ, δ > 0 ∧ Q δ`, which unpacks into three pieces: `δ`, `δ_pos : δ > 0` and `Qδ : Q δ`. The same shorthand works with `<`, `≥`, `≤` and `∈`.',
+      code: `intro ε ε_pos
+obtain ⟨δ, δ_pos, Qδ⟩ := exists_Q`,
     },
     {
       title: 'Negation',
-      text: '`¬P` is `P → False`. `exfalso` turns any goal into `False`; `contradiction` closes a goal whose context holds `False`, or both `P` and `¬P`; `by_contra h` assumes the negation of the goal and asks for `False`.\n\n`push Not` moves `¬` inwards: `¬∀` becomes `∃¬`, `¬∃` becomes `∀¬`, `¬a ≤ b` becomes `b < a`. Conditions on bound variables survive: `¬∀ ε > 0, …` becomes `∃ ε > 0, ¬…`. Older code writes `push_neg`, now deprecated.',
-      code: `-- h : ¬∀ ε > 0, ∃ δ > 0, δ < ε
-push Not at h
--- h : ∃ ε > 0, ∀ δ > 0, ε ≤ δ`,
+      text: '`¬P` is `P → False`. `exfalso` turns any goal into `False`; `contradiction` closes a goal whose context holds `False`, or both `P` and `¬P`; `by_contra` assumes the negation of the goal and asks for `False`. Name that assumption after the negated goal: on the goal `0 < x`, `by_contra not_x_pos` adds `not_x_pos : ¬0 < x`.\n\n`push Not` moves `¬` inwards: `¬∀` becomes `∃¬`, `¬∃` becomes `∀¬`, `¬a ≤ b` becomes `b < a`. Conditions on bound variables survive: `¬∀ ε > 0, …` becomes `∃ ε > 0, ¬…`. Older code writes `push_neg`, now deprecated. Either way the hypothesis keeps its name while its statement changes, so pick a name that stays true, like `no_small_δ` below.',
+      code: `-- no_small_δ : ¬∀ ε > 0, ∃ δ > 0, δ < ε
+push Not at no_small_δ
+-- no_small_δ : ∃ ε > 0, ∀ δ > 0, ε ≤ δ`,
     },
     {
       title: 'Automation and ∀',
-      text: '`linarith` and `nlinarith` only use hypotheses built from equalities and inequalities (possibly negated, or joined by `∧`). They never plug numbers into a `∀` hypothesis for you. Do it yourself and hand over the instances: `linarith [h 2, h 5]`.',
+      text: '`linarith` and `nlinarith` only use hypotheses built from equalities and inequalities (possibly negated, or joined by `∧`). They never plug numbers into a `∀` hypothesis for you. Do it yourself and hand over the instances: with `f_le_one : ∀ x, f x ≤ 1`, write `linarith [f_le_one 2, f_le_one 5]`.',
     },
   ],
   cheats: [
-    { name: '∀', use: '∀ x : ℝ, P x', text: 'For all. Prove it with `intro x`; use `h : ∀ x, P x` as a function: `h 3 : P 3`.' },
-    { name: '∀ ε > 0', use: '∀ ε > 0, P ε', text: 'Short for `∀ ε, ε > 0 → P ε`. Introduce both parts with `intro ε hε`. Also works with `<`, `≥`, `≤`, `∈`.' },
-    { name: 'specialize', use: 'specialize h 3', text: 'Replaces `h : ∀ x, P x` by `h : P 3`. Several arguments are fine: `specialize h 1 h1`.' },
-    { name: 'linarith [ ]', use: 'linarith [h 2, h 5]', text: 'Runs `linarith` with extra facts. Use it to pass instances of a `∀` hypothesis, which `linarith` never creates itself.' },
-    { name: '∃', use: '∃ x : ℝ, P x', text: 'There exists. Prove it with `use` or `⟨w, proof⟩`; use `h : ∃ x, P x` with `obtain`.' },
+    { name: '∀', use: '∀ x : ℝ, P x', text: 'For all. Prove it with `intro x`; use `f_le_one : ∀ x, f x ≤ 1` as a function: `f_le_one 3 : f 3 ≤ 1`.' },
+    { name: '∀ ε > 0', use: '∀ ε > 0, P ε', text: 'Short for `∀ ε, ε > 0 → P ε`. Introduce both parts with `intro ε ε_pos`. Also works with `<`, `≥`, `≤`, `∈`.' },
+    { name: 'specialize', use: 'specialize f_le_one 3', text: 'Replaces `f_le_one : ∀ x, f x ≤ 1` by `f_le_one : f 3 ≤ 1`: same name, one instance. Several arguments are fine: `specialize x_le_all 1 one_pos`.' },
+    { name: 'linarith [ ]', use: 'linarith [f_le_one 2, f_le_one 5]', text: 'Runs `linarith` with extra facts. Use it to pass instances of a `∀` hypothesis, which `linarith` never creates itself.' },
+    { name: '∃', use: '∃ x : ℝ, P x', text: 'There exists. Prove it with `use` or `⟨w, proof⟩`; use `f_has_root : ∃ x, f x = 0` with `obtain`.' },
     { name: 'use', use: 'use 3', text: 'Proves an `∃` goal by giving the witness. Leaves `P 3` to prove, after trying `rfl` and the hypotheses on it.' },
     { name: '⟨w, proof⟩', use: '⟨3, by norm_num⟩', text: 'A term-mode proof of `∃ x, P x`: the witness first, then a proof that it works.' },
-    { name: 'obtain (∃)', use: 'obtain ⟨x, hx⟩ := h', text: 'Unpacks `h : ∃ x, P x` into a fresh `x` and `hx : P x`. For `∃ δ > 0, Q δ` use three names: `⟨δ, hδ, hQ⟩`.' },
+    { name: 'obtain (∃)', use: 'obtain ⟨x, fx_eq_zero⟩ := f_has_root', text: 'Unpacks `f_has_root : ∃ x, f x = 0` into a fresh `x` and `fx_eq_zero : f x = 0`. For `∃ δ > 0, Q δ` use three names: `⟨δ, δ_pos, Qδ⟩`.' },
     { name: 'exfalso', use: 'exfalso', text: 'Changes any goal to `False`.' },
     { name: 'contradiction', use: 'contradiction', text: 'Closes the goal when the context contains `False`, or both `P` and `¬P`.' },
-    { name: 'by_contra', use: 'by_contra h', text: 'Proof by contradiction: adds `h : ¬goal` and makes the goal `False`. On a goal `¬Q` it adds `h : Q`.' },
-    { name: 'push Not', use: 'push Not at h', text: 'Pushes `¬` inwards: `¬∀` to `∃¬`, `¬∃` to `∀¬`, `¬a ≤ b` to `b < a`, `¬a = b` to `a ≠ b`. Without `at h` it acts on the goal.' },
-    { name: 'push_neg', use: 'push_neg at h', text: 'The older name of `push Not`, found in most books. It still works, but current Mathlib marks it deprecated.' },
+    { name: 'by_contra', use: 'by_contra not_x_pos', text: 'Proof by contradiction: on the goal `0 < x`, adds `not_x_pos : ¬0 < x` and makes the goal `False`. On a goal `¬Q` it adds a proof of `Q` instead.' },
+    { name: 'push Not', use: 'push Not at not_x_pos', text: 'Pushes `¬` inwards: `¬∀` to `∃¬`, `¬∃` to `∀¬`, `¬a ≤ b` to `b < a`, `¬a = b` to `a ≠ b`. Without `at` it acts on the goal. The name stays: `not_x_pos : ¬0 < x` becomes `not_x_pos : x ≤ 0`.' },
+    { name: 'push_neg', use: 'push_neg at not_x_pos', text: 'The older name of `push Not`, found in most books. It still works, but current Mathlib marks it deprecated.' },
     { name: 'not_forall', use: 'not_forall', text: 'The lemma `(¬∀ x, p x) ↔ ∃ x, ¬p x`.' },
     { name: 'not_exists', use: 'not_exists', text: 'The lemma `(¬∃ x, p x) ↔ ∀ x, ¬p x`.' },
   ],
@@ -96,61 +97,65 @@ push Not at h
           id: 'u6l1-04',
           type: 'learn',
           title: 'Using a ∀ hypothesis',
-          text: 'A hypothesis `h : ∀ x, f x ≤ 1` is a function too: apply it to a point. `h 3 : f 3 ≤ 1`, exactly the goal below, and `h (a + b) : f (a + b) ≤ 1`. With several variables, pass several arguments: `h 1 2`.\n\nTo replace `h` itself by one instance, write `specialize h 3`; afterwards `h : f 3 ≤ 1`.\n\nAutomation such as `linarith` never plugs values into a `∀` by itself. Hand it the instances: `linarith [h 2, h 5]`.',
+          text: 'A hypothesis `f_le_one : ∀ x, f x ≤ 1` is a function too: apply it to a point. `f_le_one 3 : f 3 ≤ 1`, exactly the goal below, and `f_le_one (a + b) : f (a + b) ≤ 1`. With several variables, pass several arguments: `f_additive : ∀ x y, f (x + y) = f x + f y` gives `f_additive 1 2`.\n\nTo replace `f_le_one` itself by one instance, write `specialize f_le_one 3`; afterwards `f_le_one : f 3 ≤ 1`. The name stays and the statement shrinks, so the name is still true.\n\nAutomation such as `linarith` never plugs values into a `∀` by itself. Hand it the instances: `linarith [f_le_one 2, f_le_one 5]`.',
           code: `example (f : ℝ → ℝ)
-    (h : ∀ x, f x ≤ 1) :
+    (f_le_one : ∀ x, f x ≤ 1) :
     f 3 ≤ 1 := by
-  exact h 3`,
+  exact f_le_one 3`,
           goal: `f : ℝ → ℝ
-h : ∀ (x : ℝ), f x ≤ 1
+f_le_one : ∀ (x : ℝ), f x ≤ 1
 ⊢ f 3 ≤ 1`,
-          lean: `example (f : ℝ → ℝ) (h : ∀ x, f x ≤ 1) :
+          lean: `example (f : ℝ → ℝ)
+    (f_le_one : ∀ x, f x ≤ 1) :
     f 3 ≤ 1 := by
-  exact h 3`,
+  exact f_le_one 3`,
         },
         {
           id: 'u6l1-05',
           type: 'choice',
           prompt: 'Which line closes this goal?',
           goal: `f : ℝ → ℝ
-h : ∀ (x : ℝ), f x ≤ 1
+f_le_one : ∀ (x : ℝ), f x ≤ 1
 ⊢ f 3 ≤ 1`,
-          options: ['`exact h 3`', '`exact h`', '`exact 3 h`', '`intro 3`'],
+          options: ['`exact f_le_one 3`', '`exact f_le_one`', '`exact 3 f_le_one`', '`intro 3`'],
           answer: 0,
-          explain: '`h` alone has type `∀ x, f x ≤ 1`, not `f 3 ≤ 1`: Lean will not guess the point for you. To use a `∀`, apply it to a point, function first: `h 3` is exactly the goal, while `intro` is for proving a `∀`.',
-          lean: `example (f : ℝ → ℝ) (h : ∀ x, f x ≤ 1) :
+          explain: '`f_le_one` alone has type `∀ x, f x ≤ 1`, not `f 3 ≤ 1`: Lean will not guess the point for you. To use a `∀`, apply it to a point, function first: `f_le_one 3` is exactly the goal, while `intro` is for proving a `∀`.',
+          lean: `example (f : ℝ → ℝ)
+    (f_le_one : ∀ x, f x ≤ 1) :
     f 3 ≤ 1 := by
-  fail_if_success exact h
-  exact h 3`,
+  fail_if_success exact f_le_one
+  exact f_le_one 3`,
         },
         {
           id: 'u6l1-06',
           type: 'type',
-          prompt: 'With `h : ∀ x y : ℝ, f (x + y) = f x + f y`, type a term whose type is `f (1 + 2) = f 1 + f 2`.',
-          answer: 'h 1 2',
-          accept: ['(h 1 2)', 'h (1 : ℝ) (2 : ℝ)', 'by exact h 1 2'],
-          placeholder: 'h …',
-          explain: '`∀ x y` is a function of two arguments, so `h 1 2` sets `x := 1` and `y := 2`, in that order. As with `def`s in Unit 2, arguments are separated by spaces, not commas.',
+          prompt: 'With `f_additive : ∀ x y : ℝ, f (x + y) = f x + f y`, type a term whose type is `f (1 + 2) = f 1 + f 2`.',
+          answer: 'f_additive 1 2',
+          accept: ['(f_additive 1 2)', 'f_additive (1 : ℝ) (2 : ℝ)', 'by exact f_additive 1 2'],
+          placeholder: 'f_additive …',
+          explain: '`∀ x y` is a function of two arguments, so `f_additive 1 2` sets `x := 1` and `y := 2`, in that order. As with `def`s in Unit 2, arguments are separated by spaces, not commas.',
           lean: `example (f : ℝ → ℝ)
-    (h : ∀ x y : ℝ, f (x + y) = f x + f y) :
+    (f_additive :
+      ∀ x y : ℝ, f (x + y) = f x + f y) :
     f (1 + 2) = f 1 + f 2 :=
-  h 1 2`,
+  f_additive 1 2`,
         },
         {
           id: 'u6l1-07',
           type: 'blank',
-          prompt: 'Turn `h` into the one fact you need, then let `linarith` finish.',
+          prompt: 'Turn `f_le_one` into the one fact you need, then let `linarith` finish.',
           code: `example (f : ℝ → ℝ)
-    (h : ∀ x, f x ≤ 1) :
+    (f_le_one : ∀ x, f x ≤ 1) :
     f 2 + 3 ≤ 4 := by
-  ___ h 2
+  ___ f_le_one 2
   linarith`,
           bank: ['specialize', 'intro', 'exact', 'apply', 'use'],
           answer: ['specialize'],
-          explain: '`specialize h 2` replaces `h` by `h : f 2 ≤ 1`, an inequality `linarith` can use. `exact h 2` and `apply h 2` fail because `f 2 ≤ 1` is not the goal; `intro` and `use` are for goals that are `∀` and `∃`.',
-          lean: `example (f : ℝ → ℝ) (h : ∀ x, f x ≤ 1) :
+          explain: '`specialize f_le_one 2` turns it into `f_le_one : f 2 ≤ 1`, an inequality `linarith` can use. `exact f_le_one 2` and `apply f_le_one 2` fail because `f 2 ≤ 1` is not the goal; `intro` and `use` are for goals that are `∀` and `∃`.',
+          lean: `example (f : ℝ → ℝ)
+    (f_le_one : ∀ x, f x ≤ 1) :
     f 2 + 3 ≤ 4 := by
-  specialize h 2
+  specialize f_le_one 2
   linarith`,
         },
         {
@@ -158,60 +163,61 @@ h : ∀ (x : ℝ), f x ≤ 1
           type: 'choice',
           prompt: 'Plain `linarith` fails on this goal. Which call succeeds?',
           goal: `f : ℝ → ℝ
-h : ∀ (x : ℝ), f x ≤ 1
+f_le_one : ∀ (x : ℝ), f x ≤ 1
 ⊢ f 2 + f 5 ≤ 2`,
-          options: ['`linarith [h 2, h 5]`', '`linarith [h]`', '`linarith [h 2]`', '`nlinarith`'],
+          options: ['`linarith [f_le_one 2, f_le_one 5]`', '`linarith [f_le_one]`', '`linarith [f_le_one 2]`', '`nlinarith`'],
           answer: 0,
-          explain: '`linarith` and `nlinarith` work with (in)equalities and never look inside a `∀`, so `h` is skipped even when passed in brackets. The instances `h 2 : f 2 ≤ 1` and `h 5 : f 5 ≤ 1` are inequalities, and both are needed.',
-          lean: `example (f : ℝ → ℝ) (h : ∀ x, f x ≤ 1) :
+          explain: '`linarith` and `nlinarith` work with (in)equalities and never look inside a `∀`, so `f_le_one` is skipped even when passed in brackets. The instances `f_le_one 2 : f 2 ≤ 1` and `f_le_one 5 : f 5 ≤ 1` are inequalities, and both are needed.',
+          lean: `example (f : ℝ → ℝ)
+    (f_le_one : ∀ x, f x ≤ 1) :
     f 2 + f 5 ≤ 2 := by
   fail_if_success linarith
-  fail_if_success linarith [h]
-  fail_if_success linarith [h 2]
+  fail_if_success linarith [f_le_one]
+  fail_if_success linarith [f_le_one 2]
   fail_if_success nlinarith
-  linarith [h 2, h 5]`,
+  linarith [f_le_one 2, f_le_one 5]`,
         },
         {
           id: 'u6l1-09',
           type: 'learn',
           title: 'The ∀ ε > 0 shorthand',
-          text: 'Analysts write `∀ ε > 0, P ε`. Lean reads it as `∀ ε, ε > 0 → P ε`: a number, then a fact about it. So `intro ε hε` introduces both; the goal after it is shown below.\n\nTo use `h : ∀ ε > 0, P ε` you supply both as well: `h 1 h1` with `h1 : 1 > 0`. Or let `apply h` read `ε` off the goal and leave `1 > 0` for you to prove.',
+          text: 'Analysts write `∀ ε > 0, P ε`. Lean reads it as `∀ ε, ε > 0 → P ε`: a number, then a fact about it. So `intro ε ε_pos` introduces both; the goal after it is shown below. (`ε > 0` is `0 < ε`, hence the name `ε_pos`.)\n\nTo use `x_le_all : ∀ ε > 0, x ≤ ε` you supply both as well: `x_le_all 1 one_pos : x ≤ 1`, with `one_pos : 1 > 0`. Or let `apply x_le_all` read `ε` off the goal and leave `1 > 0` for you to prove.',
           code: `example (x : ℝ) :
     ∀ ε > 0, x - ε < x := by
-  intro ε hε
+  intro ε ε_pos
   linarith`,
           goal: `x ε : ℝ
-hε : ε > 0
+ε_pos : ε > 0
 ⊢ x - ε < x`,
           lean: `example (x : ℝ) :
     ∀ ε > 0, x - ε < x := by
-  intro ε hε
+  intro ε ε_pos
   linarith`,
         },
         {
           id: 'u6l1-10',
           type: 'choice',
-          prompt: 'After `intro ε hε` on the goal `⊢ ∀ ε > 0, x - ε < x`, what is `hε`?',
-          options: ['`hε : ε > 0`', '`hε : x - ε < x`', '`hε : ℝ`', '`hε : ∀ ε > 0, x - ε < x`'],
+          prompt: 'On the goal `⊢ ∀ ε > 0, x - ε < x`, one `intro` takes two names. What is the type of the second?',
+          options: ['`ε > 0`', '`x - ε < x`', '`ℝ`', '`∀ ε > 0, x - ε < x`'],
           answer: 0,
-          explain: '`∀ ε > 0, Q` is shorthand for `∀ ε, ε > 0 → Q`. The first name gets the number `ε : ℝ`, the second gets the premise of the implication, `ε > 0`, and the goal becomes `x - ε < x`.',
+          explain: '`∀ ε > 0, Q` is shorthand for `∀ ε, ε > 0 → Q`. The first name gets the number `ε : ℝ`, the second gets the premise of the implication, `ε > 0` (so call it `ε_pos`), and the goal becomes `x - ε < x`.',
           lean: `example (x : ℝ) :
     ∀ ε > 0, x - ε < x := by
-  intro ε hε
-  guard_hyp hε : ε > 0
+  intro ε ε_pos
+  guard_hyp ε_pos : ε > 0
   linarith`,
         },
         {
           id: 'u6l1-11',
           type: 'type',
-          prompt: 'The goal is `⊢ ∀ ε > 0, x - ε < x`. Type the one tactic that introduces both the number and its hypothesis, named `ε` and `hε`.',
-          answer: 'intro ε hε',
-          accept: ['intros ε hε', 'rintro ε hε'],
+          prompt: 'The goal is `⊢ ∀ ε > 0, x - ε < x`. Type the one tactic that introduces both the number and its hypothesis, named `ε` and `ε_pos`.',
+          answer: 'intro ε ε_pos',
+          accept: ['intros ε ε_pos', 'rintro ε ε_pos'],
           placeholder: 'intro …',
-          explain: 'One `intro` can take several names; each name peels off one `∀` or one `→`. Here there are two layers: the number `ε` and the hypothesis `ε > 0`.',
+          explain: 'One `intro` can take several names; each name peels off one `∀` or one `→`. Here there are two layers: the number `ε` and the hypothesis `ε_pos : ε > 0`.',
           lean: `example (x : ℝ) :
     ∀ ε > 0, x - ε < x := by
-  intro ε hε
+  intro ε ε_pos
   linarith`,
         },
         {
@@ -219,16 +225,17 @@ hε : ε > 0
           type: 'blank',
           prompt: 'Let Lean choose `ε := 1` by matching the goal; `norm_num` then proves `1 > 0`.',
           code: `example (x : ℝ)
-    (h : ∀ ε > 0, x ≤ ε) :
+    (x_le_all : ∀ ε > 0, x ≤ ε) :
     x ≤ 1 := by
-  ___ h
+  ___ x_le_all
   norm_num`,
           bank: ['apply', 'exact', 'intro', 'specialize', 'use'],
           answer: ['apply'],
-          explain: '`apply h` matches the conclusion `x ≤ ε` with `x ≤ 1`, so `ε := 1`, and leaves the premise `1 > 0` as the new goal. `exact h` fails: `h` still needs a number and a proof before it proves `x ≤ 1`.',
-          lean: `example (x : ℝ) (h : ∀ ε > 0, x ≤ ε) :
+          explain: '`apply x_le_all` matches the conclusion `x ≤ ε` with `x ≤ 1`, so `ε := 1`, and leaves the premise `1 > 0` as the new goal. `exact x_le_all` fails: `x_le_all` still needs a number and a proof before it proves `x ≤ 1`.',
+          lean: `example (x : ℝ)
+    (x_le_all : ∀ ε > 0, x ≤ ε) :
     x ≤ 1 := by
-  apply h
+  apply x_le_all
   norm_num`,
         },
         {
@@ -236,15 +243,16 @@ hε : ε > 0
           type: 'order',
           prompt: 'Put the proof in order.',
           given: `example (f : ℝ → ℝ)
-    (h : ∀ x, f x ≤ 1) :
+    (f_le_one : ∀ x, f x ≤ 1) :
     ∀ y, f y + 1 ≤ 2 := by`,
-          lines: ['  intro y', '  specialize h y', '  linarith'],
-          distractors: ['  use y', '  exact h y'],
-          explain: 'Fix an arbitrary `y` first: you cannot specialise `h` to a `y` that does not exist yet. Then `specialize h y` gives `f y ≤ 1`, which `linarith` turns into the goal; `exact h y` fails, since `f y ≤ 1` is not `f y + 1 ≤ 2`.',
-          lean: `example (f : ℝ → ℝ) (h : ∀ x, f x ≤ 1) :
+          lines: ['  intro y', '  specialize f_le_one y', '  linarith'],
+          distractors: ['  use y', '  exact f_le_one y'],
+          explain: 'Fix an arbitrary `y` first: you cannot specialise `f_le_one` to a `y` that does not exist yet. Then `specialize f_le_one y` gives `f y ≤ 1`, which `linarith` turns into the goal; `exact f_le_one y` fails, since `f y ≤ 1` is not `f y + 1 ≤ 2`.',
+          lean: `example (f : ℝ → ℝ)
+    (f_le_one : ∀ x, f x ≤ 1) :
     ∀ y, f y + 1 ≤ 2 := by
   intro y
-  specialize h y
+  specialize f_le_one y
   linarith`,
         },
       ],
@@ -342,67 +350,74 @@ hε : ε > 0
           id: 'u6l2-08',
           type: 'learn',
           title: 'Using ∃: obtain',
-          text: 'A hypothesis `h : ∃ x, P x` says some `x` works, but not which. You cannot apply it to a number; you unpack it, as in "let `x` be such that `P x`". `obtain ⟨x, hx⟩ := h` gives a fresh `x` and `hx : P x`, the same syntax you used for `∧` in Unit 4. Below is the state right after the `obtain`.\n\n`∃ δ > 0, Q δ` is short for `∃ δ, δ > 0 ∧ Q δ`, so it unpacks into three pieces: `⟨δ, hδ, hQ⟩`.',
-          code: `example (h : ∃ x : ℝ, x > 2) :
+          text: 'A hypothesis `exists_P : ∃ x, P x` says some `x` works, but not which. You cannot apply it to a number; you unpack it, as in "let `x` be such that `P x`". `obtain ⟨x, Px⟩ := exists_P` gives a fresh `x` and `Px : P x`, the same syntax you used for `∧` in Unit 4. Name the new fact for what it says about `x`, as below, where `x_gt_two : x > 2`; the goal view shows the state right after the `obtain`.\n\n`∃ δ > 0, Q δ` is short for `∃ δ, δ > 0 ∧ Q δ`, so it unpacks into three pieces: `⟨δ, δ_pos, Qδ⟩`.',
+          code: `example
+    (exists_gt_two : ∃ x : ℝ, x > 2) :
     ∃ y : ℝ, y > 1 := by
-  obtain ⟨x, hx⟩ := h
+  obtain ⟨x, x_gt_two⟩ := exists_gt_two
   use x
   linarith`,
           goal: `x : ℝ
-hx : x > 2
+x_gt_two : x > 2
 ⊢ ∃ y, y > 1`,
-          lean: `example (h : ∃ x : ℝ, x > 2) :
+          lean: `example
+    (exists_gt_two : ∃ x : ℝ, x > 2) :
     ∃ y : ℝ, y > 1 := by
-  obtain ⟨x, hx⟩ := h
+  obtain ⟨x, x_gt_two⟩ := exists_gt_two
   use x
   linarith`,
         },
         {
           id: 'u6l2-09',
           type: 'choice',
-          prompt: 'Here `h : ∃ x, x ^ 2 = 2`, with `x : ℝ`. What does `obtain ⟨x, hx⟩ := h` give you?',
-          options: ['`x : ℝ` and `hx : x ^ 2 = 2`', 'only `hx : ∃ x, x ^ 2 = 2`', 'a new goal `⊢ x ^ 2 = 2`', '`hx : x ^ 2 = 2` but no `x`'],
+          prompt: 'Here `two_has_sqrt : ∃ x, x ^ 2 = 2`, with `x : ℝ`. What does `obtain ⟨x, x_sq_eq_two⟩ := two_has_sqrt` give you?',
+          options: ['`x : ℝ` and `x_sq_eq_two : x ^ 2 = 2`', 'only `two_has_sqrt : ∃ x, x ^ 2 = 2`', 'a new goal `⊢ x ^ 2 = 2`', '`x_sq_eq_two : x ^ 2 = 2` but no `x`'],
           answer: 0,
-          explain: '`obtain` splits the pair: the witness becomes a new variable `x : ℝ` about which you know only `hx : x ^ 2 = 2`. You do not learn which number it is, and there is nothing new to prove.',
-          lean: `example (h : ∃ x : ℝ, x ^ 2 = 2) :
+          explain: '`obtain` splits the pair: the witness becomes a new variable `x : ℝ` about which you know only `x_sq_eq_two : x ^ 2 = 2`. You do not learn which number it is, and there is nothing new to prove.',
+          lean: `example
+    (two_has_sqrt : ∃ x : ℝ, x ^ 2 = 2) :
     ∃ y : ℝ, y ^ 2 = 2 := by
-  obtain ⟨x, hx⟩ := h
-  exact ⟨x, hx⟩`,
+  obtain ⟨x, x_sq_eq_two⟩ := two_has_sqrt
+  exact ⟨x, x_sq_eq_two⟩`,
         },
         {
           id: 'u6l2-10',
           type: 'choice',
-          prompt: 'Here `h : ∃ δ > 0, δ < ε`. Which line gives you `δ`, `hδ : δ > 0` and `h1 : δ < ε`?',
-          options: ['`obtain ⟨δ, hδ, h1⟩ := h`', '`obtain ⟨δ, hδ⟩ := h`', '`intro δ hδ h1`', '`use δ`'],
+          prompt: 'Here `exists_pos_lt_ε : ∃ δ > 0, δ < ε`. Which line gives you `δ`, `δ_pos : δ > 0` and `δ_lt_ε : δ < ε`?',
+          options: ['`obtain ⟨δ, δ_pos, δ_lt_ε⟩ := exists_pos_lt_ε`', '`obtain ⟨δ, δ_pos⟩ := exists_pos_lt_ε`', '`intro δ δ_pos δ_lt_ε`', '`use δ`'],
           answer: 0,
-          explain: '`∃ δ > 0, δ < ε` means `∃ δ, δ > 0 ∧ δ < ε`, a witness and a pair of facts, and `⟨δ, hδ, h1⟩` unpacks both layers at once. With only two names, `hδ` would be the whole conjunction `δ > 0 ∧ δ < ε`.',
-          lean: `example (ε : ℝ) (h : ∃ δ > 0, δ < ε) :
+          explain: '`∃ δ > 0, δ < ε` means `∃ δ, δ > 0 ∧ δ < ε`, a witness and a pair of facts, and `⟨δ, δ_pos, δ_lt_ε⟩` unpacks both layers at once. With only two names, `δ_pos` would be the whole conjunction `δ > 0 ∧ δ < ε`, and its name would lie.',
+          lean: `example (ε : ℝ)
+    (exists_pos_lt_ε : ∃ δ > 0, δ < ε) :
     0 < ε := by
-  obtain ⟨δ, hδ, h1⟩ := h
+  obtain ⟨δ, δ_pos, δ_lt_ε⟩ := exists_pos_lt_ε
   linarith
 
--- with two names, hδ is the conjunction
-example (ε : ℝ) (h : ∃ δ > 0, δ < ε) :
+-- with two names, the second is the conjunction
+example (ε : ℝ)
+    (exists_pos_lt_ε : ∃ δ > 0, δ < ε) :
     0 < ε := by
-  obtain ⟨δ, hδ⟩ := h
-  guard_hyp hδ : δ > 0 ∧ δ < ε
-  linarith [hδ.1, hδ.2]`,
+  obtain ⟨δ, δ_pos_and_lt_ε⟩ := exists_pos_lt_ε
+  guard_hyp δ_pos_and_lt_ε : δ > 0 ∧ δ < ε
+  linarith [δ_pos_and_lt_ε.1, δ_pos_and_lt_ε.2]`,
         },
         {
           id: 'u6l2-11',
           type: 'blank',
           prompt: 'Unpack the hypothesis, then reuse its witness.',
-          code: `example (h : ∃ n : ℕ, n > 5) :
+          code: `example
+    (exists_gt_5 : ∃ n : ℕ, n > 5) :
     ∃ m : ℕ, m > 3 := by
-  ___ ⟨n, hn⟩ := h
+  ___ ⟨n, n_gt_5⟩ := exists_gt_5
   ___ n
   omega`,
           bank: ['obtain', 'use', 'intro', 'rcases', 'specialize', 'exact'],
           answer: ['obtain', 'use'],
-          explain: '`obtain` unpacks `h` into `n` and `hn : n > 5`; `use n` offers that same `n` as the witness, leaving `n > 3`, which `omega` gets from `hn`. `rcases` does the same job, but its syntax is `rcases h with ⟨n, hn⟩`.',
-          lean: `example (h : ∃ n : ℕ, n > 5) :
+          explain: '`obtain` unpacks `exists_gt_5` into `n` and `n_gt_5 : n > 5`; `use n` offers that same `n` as the witness, leaving `n > 3`, which `omega` gets from `n_gt_5`. `rcases` does the same job, but its syntax is `rcases exists_gt_5 with ⟨n, n_gt_5⟩`.',
+          lean: `example
+    (exists_gt_5 : ∃ n : ℕ, n > 5) :
     ∃ m : ℕ, m > 3 := by
-  obtain ⟨n, hn⟩ := h
+  obtain ⟨n, n_gt_5⟩ := exists_gt_5
   use n
   omega`,
         },
@@ -411,14 +426,15 @@ example (ε : ℝ) (h : ∃ δ > 0, δ < ε) :
           type: 'order',
           prompt: 'Put the proof in order.',
           given: `example (f : ℝ → ℝ)
-    (h : ∃ a, f a = 0) :
+    (f_has_root : ∃ a, f a = 0) :
     ∃ b, f b < 1 := by`,
-          lines: ['  obtain ⟨a, ha⟩ := h', '  use a', '  linarith'],
-          distractors: ['  intro a', '  exact h'],
-          explain: 'You can only `use a` once `a` exists, so unpack `h` first. After `use a` the goal is `f a < 1`, which `linarith` gets from `ha : f a = 0`; `exact h` fails, since `h` promises `f a = 0`, not `f b < 1`.',
-          lean: `example (f : ℝ → ℝ) (h : ∃ a, f a = 0) :
+          lines: ['  obtain ⟨a, fa_eq_zero⟩ := f_has_root', '  use a', '  linarith'],
+          distractors: ['  intro a', '  exact f_has_root'],
+          explain: 'You can only `use a` once `a` exists, so unpack `f_has_root` first. After `use a` the goal is `f a < 1`, which `linarith` gets from `fa_eq_zero : f a = 0`; `exact f_has_root` fails, since it promises `f a = 0`, not `f b < 1`.',
+          lean: `example (f : ℝ → ℝ)
+    (f_has_root : ∃ a, f a = 0) :
     ∃ b, f b < 1 := by
-  obtain ⟨a, ha⟩ := h
+  obtain ⟨a, fa_eq_zero⟩ := f_has_root
   use a
   linarith`,
         },
@@ -429,8 +445,8 @@ example (ε : ℝ) (h : ∃ δ > 0, δ < ε) :
           pairs: [
             ['goal `∀ x, P x`', '`intro x`'],
             ['goal `∃ x, P x`', '`use 3`'],
-            ['`h : ∀ x, P x`', '`specialize h 3`'],
-            ['`h : ∃ x, P x`', '`obtain ⟨x, hx⟩ := h`'],
+            ['`forall_P : ∀ x, P x`', '`specialize forall_P 3`'],
+            ['`exists_P : ∃ x, P x`', '`obtain ⟨x, Px⟩ := exists_P`'],
           ],
           explain: 'Prove a `∀` by fixing an arbitrary point, and use one by plugging in a point. Prove an `∃` by naming a witness, and use one by unpacking it: these four moves cover most quantifier steps.',
         },
@@ -445,12 +461,12 @@ example (ε : ℝ) (h : ∃ δ > 0, δ < ε) :
           id: 'u6l3-01',
           type: 'learn',
           title: 'Reaching False',
-          text: 'Recall from Unit 3 that `¬P` means `P → False`. Two tactics deal with impossible situations.\n\n`exfalso` replaces any goal by `False`: once you can derive a contradiction, anything follows. `contradiction` closes the goal outright when the context is visibly inconsistent, for instance `h : False`, or `hp : P` together with `hnp : ¬P`.',
-          code: `example (p q : Prop) (hp : p)
-    (hnp : ¬p) : q := by
+          text: 'Recall from Unit 3 that `¬P` means `P → False`. Two tactics deal with impossible situations.\n\n`exfalso` replaces any goal by `False`: once you can derive a contradiction, anything follows. `contradiction` closes the goal outright when the context is visibly inconsistent, for instance a hypothesis of type `False`, or `proof_p : p` together with `not_p : ¬p`.',
+          code: `example (p q : Prop) (proof_p : p)
+    (not_p : ¬p) : q := by
   contradiction`,
-          lean: `example (p q : Prop) (hp : p)
-    (hnp : ¬p) : q := by
+          lean: `example (p q : Prop) (proof_p : p)
+    (not_p : ¬p) : q := by
   contradiction`,
         },
         {
@@ -458,93 +474,94 @@ example (ε : ℝ) (h : ∃ δ > 0, δ < ε) :
           type: 'choice',
           prompt: 'Which single tactic closes this goal?',
           goal: `p q : Prop
-hp : p
-hnp : ¬p
+proof_p : p
+not_p : ¬p
 ⊢ q`,
           options: ['`contradiction`', '`exfalso`', '`assumption`', '`left`'],
           answer: 0,
-          explain: '`hp` and `hnp` contradict each other, and `contradiction` spots exactly that pattern. `exfalso` only changes the goal to `False` and closes nothing, `assumption` has no `q` to use, and `left` needs an `∨` goal.',
-          lean: `example (p q : Prop) (hp : p)
-    (hnp : ¬p) : q := by
+          explain: '`proof_p` and `not_p` contradict each other, and `contradiction` spots exactly that pattern. `exfalso` only changes the goal to `False` and closes nothing, `assumption` has no `q` to use, and `left` needs an `∨` goal.',
+          lean: `example (p q : Prop) (proof_p : p)
+    (not_p : ¬p) : q := by
   fail_if_success assumption
   contradiction`,
         },
         {
           id: 'u6l3-03',
           type: 'order',
-          prompt: 'Prove `q` the long way: switch the goal to `False`, then use `hnp`.',
-          given: `example (p q : Prop) (hp : p)
-    (hnp : ¬p) : q := by`,
-          lines: ['  exfalso', '  apply hnp', '  exact hp'],
-          distractors: ['  exact hp hnp', '  intro hp'],
-          explain: 'After `exfalso` the goal is `False`, and since `hnp : p → False`, `apply hnp` reduces it to `p`, which is `hp`. Before `exfalso`, `apply hnp` fails: its conclusion `False` is not `q`.',
-          lean: `example (p q : Prop) (hp : p)
-    (hnp : ¬p) : q := by
+          prompt: 'Prove `q` the long way: switch the goal to `False`, then use `not_p`.',
+          given: `example (p q : Prop) (proof_p : p)
+    (not_p : ¬p) : q := by`,
+          lines: ['  exfalso', '  apply not_p', '  exact proof_p'],
+          distractors: ['  exact proof_p not_p', '  intro proof_p'],
+          explain: 'After `exfalso` the goal is `False`, and since `not_p : p → False`, `apply not_p` reduces it to `p`, which is `proof_p`. Before `exfalso`, `apply not_p` fails: its conclusion `False` is not `q`.',
+          lean: `example (p q : Prop) (proof_p : p)
+    (not_p : ¬p) : q := by
   exfalso
-  apply hnp
-  exact hp`,
+  apply not_p
+  exact proof_p`,
         },
         {
           id: 'u6l3-04',
           type: 'learn',
           title: 'Proof by contradiction',
-          text: '`by_contra h` is "suppose not": it adds `h : ¬(goal)` and leaves you to prove `False`. Below is the state right after `by_contra h`. The new hypothesis is the literal negation, such as `¬x ≤ 0`; a later card shows how to tidy it.\n\nIf the goal is already a negation `¬Q`, you get `h : Q` instead.',
-          code: `example (x : ℝ) (h0 : x < 0) :
+          text: '`by_contra` is "suppose not": it adds the negation of the goal as a hypothesis and leaves you to prove `False`. Name it after the negated goal: `x ≤ 0` is `x_nonpos`, so below `by_contra not_x_nonpos` adds `not_x_nonpos : ¬x ≤ 0`; the goal view is the state right after it. The new hypothesis is the literal negation; a later card shows how to tidy it.\n\nIf the goal is already a negation `¬Q`, you get a proof of `Q` instead.',
+          code: `example (x : ℝ) (x_neg : x < 0) :
     x ≤ 0 := by
-  by_contra h
-  exact h (le_of_lt h0)`,
+  by_contra not_x_nonpos
+  exact not_x_nonpos (le_of_lt x_neg)`,
           goal: `x : ℝ
-h0 : x < 0
-h : ¬x ≤ 0
+x_neg : x < 0
+not_x_nonpos : ¬x ≤ 0
 ⊢ False`,
-          lean: `example (x : ℝ) (h0 : x < 0) :
+          lean: `example (x : ℝ) (x_neg : x < 0) :
     x ≤ 0 := by
-  by_contra h
-  exact h (le_of_lt h0)`,
+  by_contra not_x_nonpos
+  exact not_x_nonpos (le_of_lt x_neg)`,
         },
         {
           id: 'u6l3-05',
           type: 'choice',
-          prompt: 'The goal is `⊢ x ≤ 0`, with `x : ℝ`. After `by_contra h`, what is `h`?',
-          options: ['`h : ¬x ≤ 0`', '`h : 0 < x`', '`h : x ≤ 0`', '`h : False`'],
+          prompt: 'The goal is `⊢ x ≤ 0`, with `x : ℝ`. What is the type of the hypothesis that `by_contra` adds?',
+          options: ['`¬x ≤ 0`', '`0 < x`', '`x ≤ 0`', '`False`'],
           answer: 0,
-          explain: '`by_contra` adds the negation of the goal exactly as written, and the goal becomes `False`. Rewriting `¬x ≤ 0` as `0 < x` is a separate step, which `push Not` will do for you.',
-          lean: `example (x : ℝ) (h0 : x < 0) :
+          explain: '`by_contra not_x_nonpos` adds the negation of the goal exactly as written, `not_x_nonpos : ¬x ≤ 0`, and the goal becomes `False`. Rewriting `¬x ≤ 0` as `0 < x` is a separate step, which `push Not` will do for you.',
+          lean: `example (x : ℝ) (x_neg : x < 0) :
     x ≤ 0 := by
-  by_contra h
-  guard_hyp h : ¬x ≤ 0
-  exact h (le_of_lt h0)`,
+  by_contra not_x_nonpos
+  guard_hyp not_x_nonpos : ¬x ≤ 0
+  exact not_x_nonpos (le_of_lt x_neg)`,
         },
         {
           id: 'u6l3-06',
           type: 'choice',
-          prompt: 'The goal is `⊢ ¬∃ x : ℝ, x ^ 2 < 0`. After `by_contra h`, what is `h`?',
-          options: ['`h : ∃ x, x ^ 2 < 0`', '`h : ¬∃ x, x ^ 2 < 0`', '`h : ¬¬∃ x, x ^ 2 < 0`', '`h : ∀ x, x ^ 2 ≥ 0`'],
+          prompt: 'The goal is `⊢ ¬∃ x : ℝ, x ^ 2 < 0`. What is the type of the hypothesis that `by_contra` adds?',
+          options: ['`∃ x, x ^ 2 < 0`', '`¬∃ x, x ^ 2 < 0`', '`¬¬∃ x, x ^ 2 < 0`', '`∀ x, x ^ 2 ≥ 0`'],
           answer: 0,
-          explain: 'On a goal `¬Q`, `by_contra h` gives `h : Q` rather than a clumsy `¬¬Q`; since `¬Q` is `Q → False`, `intro h` would do the same. To finish, `obtain ⟨x, hx⟩ := h` and then `linarith [sq_nonneg x]`.',
+          explain: 'On a goal `¬Q`, `by_contra` gives a proof of `Q` rather than a clumsy `¬¬Q`; since `¬Q` is `Q → False`, `intro` would do the same. To finish: `by_contra exists_sq_neg`, `obtain ⟨x, x_sq_neg⟩ := exists_sq_neg`, then `linarith [sq_nonneg x]`.',
           lean: `example : ¬∃ x : ℝ, x ^ 2 < 0 := by
-  by_contra h
-  guard_hyp h : ∃ x : ℝ, x ^ 2 < 0
-  obtain ⟨x, hx⟩ := h
+  by_contra exists_sq_neg
+  guard_hyp exists_sq_neg : ∃ x : ℝ, x ^ 2 < 0
+  obtain ⟨x, x_sq_neg⟩ := exists_sq_neg
   linarith [sq_nonneg x]`,
         },
         {
           id: 'u6l3-07',
           type: 'learn',
           title: 'Pushing negations inwards',
-          text: 'Negation swaps quantifiers: "not every `x` works" means "some `x` fails". Mathlib calls these facts `not_forall : (¬∀ x, p x) ↔ ∃ x, ¬p x` and `not_exists : (¬∃ x, p x) ↔ ∀ x, ¬p x`.\n\nThe tactic `push Not` applies such rules everywhere, and also turns `¬a ≤ b` into `b < a` and `¬a = b` into `a ≠ b`. Write `push Not at h` for a hypothesis; below is the state after it. Older code says `push_neg`, which still works but is now deprecated.',
+          text: 'Negation swaps quantifiers: "not every `x` works" means "some `x` fails". Mathlib calls these facts `not_forall : (¬∀ x, p x) ↔ ∃ x, ¬p x` and `not_exists : (¬∃ x, p x) ↔ ∀ x, ¬p x`.\n\nThe tactic `push Not` applies such rules everywhere, and also turns `¬a ≤ b` into `b < a` and `¬a = b` into `a ≠ b`. Write `push Not at not_f_le_one` for a hypothesis; below is the state after it. The statement changes but the name stays, so choose one that stays true: `f` is still not below `1` everywhere. Older code says `push_neg`, which still works but is now deprecated.',
           code: `example (f : ℝ → ℝ)
-    (h : ¬∀ x, f x ≤ 1) :
+    (not_f_le_one : ¬∀ x, f x ≤ 1) :
     ∃ x, 1 < f x := by
-  push Not at h
-  exact h`,
+  push Not at not_f_le_one
+  exact not_f_le_one`,
           goal: `f : ℝ → ℝ
-h : ∃ x, 1 < f x
+not_f_le_one : ∃ x, 1 < f x
 ⊢ ∃ x, 1 < f x`,
-          lean: `example (f : ℝ → ℝ) (h : ¬∀ x, f x ≤ 1) :
+          lean: `example (f : ℝ → ℝ)
+    (not_f_le_one : ¬∀ x, f x ≤ 1) :
     ∃ x, 1 < f x := by
-  push Not at h
-  exact h`,
+  push Not at not_f_le_one
+  exact not_f_le_one`,
         },
         {
           id: 'u6l3-08',
@@ -562,28 +579,31 @@ h : ∃ x, 1 < f x
         {
           id: 'u6l3-09',
           type: 'choice',
-          prompt: 'Here `h : ¬∀ ε > 0, ∃ δ > 0, δ < ε`. What is `h` after `push Not at h`?',
+          prompt: 'Here `no_small_δ : ¬∀ ε > 0, ∃ δ > 0, δ < ε`. What is its statement after `push Not at no_small_δ`?',
           options: ['`∃ ε > 0, ∀ δ > 0, ε ≤ δ`', '`∃ ε ≤ 0, ∀ δ > 0, ε ≤ δ`', '`∀ ε > 0, ∃ δ > 0, ¬δ < ε`', '`∃ ε > 0, ∀ δ ≤ 0, ε ≤ δ`'],
           answer: 0,
           explain: 'Each quantifier flips but keeps its condition: `¬(ε > 0 → Q)` is `ε > 0 ∧ ¬Q`, so `∀ ε > 0` becomes `∃ ε > 0`, and finally `¬δ < ε` becomes `ε ≤ δ`. Negating the condition to `ε ≤ 0` is a classic slip.',
-          lean: `example (h : ¬∀ ε > (0 : ℝ), ∃ δ > 0, δ < ε) :
+          lean: `example
+    (no_small_δ :
+      ¬∀ ε > (0 : ℝ), ∃ δ > 0, δ < ε) :
     ∃ ε > (0 : ℝ), ∀ δ > 0, ε ≤ δ := by
-  push Not at h
-  exact h`,
+  push Not at no_small_δ
+  exact no_small_δ`,
         },
         {
           id: 'u6l3-10',
           type: 'type',
-          prompt: 'Type the tactic call that turns `h : ¬∃ x, f x = 0` into `h : ∀ (x : ℝ), f x ≠ 0`.',
-          answer: 'push Not at h',
-          accept: ['push_neg at h', 'push ¬_ at h', 'push ¬ _ at h'],
+          prompt: 'Type the tactic call that turns `f_no_root : ¬∃ x, f x = 0` into `f_no_root : ∀ (x : ℝ), f x ≠ 0`.',
+          answer: 'push Not at f_no_root',
+          accept: ['push_neg at f_no_root', 'push ¬_ at f_no_root', 'push ¬ _ at f_no_root'],
           placeholder: 'push …',
-          explain: '`push Not` moves the `¬` past the `∃`, which becomes `∀`, and writes `¬f x = 0` as `f x ≠ 0`. The `at h` aims it at the hypothesis rather than the goal (the deprecated `push_neg at h` also works).',
-          lean: `example (f : ℝ → ℝ) (h : ¬∃ x, f x = 0) :
+          explain: '`push Not` moves the `¬` past the `∃`, which becomes `∀`, and writes `¬f x = 0` as `f x ≠ 0`. The `at f_no_root` aims it at the hypothesis rather than the goal; its name stays, and is still true (the deprecated `push_neg at f_no_root` also works).',
+          lean: `example (f : ℝ → ℝ)
+    (f_no_root : ¬∃ x, f x = 0) :
     ∀ x, f x ≠ 0 := by
-  push Not at h
-  guard_hyp h : ∀ x, f x ≠ 0
-  exact h`,
+  push Not at f_no_root
+  guard_hyp f_no_root : ∀ x, f x ≠ 0
+  exact f_no_root`,
         },
         {
           id: 'u6l3-11',
@@ -604,19 +624,23 @@ h : ∃ x, 1 < f x
           type: 'blank',
           prompt: 'A classic: if `x ≤ ε` for every `ε > 0`, then `x ≤ 0`. Suppose not, tidy the negation, and try `ε = x / 2`.',
           code: `example (x : ℝ)
-    (h : ∀ ε > 0, x ≤ ε) : x ≤ 0 := by
-  ___ hx
-  ___ Not at hx
-  specialize h (x / 2) (by linarith)
+    (x_le_all : ∀ ε > 0, x ≤ ε) :
+    x ≤ 0 := by
+  ___ not_x_nonpos
+  ___ Not at not_x_nonpos
+  specialize x_le_all (x / 2)
+    (by linarith)
   linarith`,
           bank: ['by_contra', 'push', 'intro', 'exfalso', 'contradiction', 'use'],
           answer: ['by_contra', 'push'],
-          explain: 'Unlike `exfalso`, `by_contra hx` hands you a hypothesis, `hx : ¬x ≤ 0`, which `push Not at hx` tidies to `0 < x`. Then `x / 2 > 0`, so `h` yields `x ≤ x / 2`, and `linarith` sees the contradiction with `0 < x`.',
+          explain: 'Unlike `exfalso`, `by_contra` hands you a hypothesis, `not_x_nonpos : ¬x ≤ 0`, which `push Not` tidies to `0 < x` under the same, still true, name. Then `x / 2 > 0`, so `x_le_all` yields `x ≤ x / 2`, and `linarith` sees the contradiction with `0 < x`.',
           lean: `example (x : ℝ)
-    (h : ∀ ε > 0, x ≤ ε) : x ≤ 0 := by
-  by_contra hx
-  push Not at hx
-  specialize h (x / 2) (by linarith)
+    (x_le_all : ∀ ε > 0, x ≤ ε) :
+    x ≤ 0 := by
+  by_contra not_x_nonpos
+  push Not at not_x_nonpos
+  specialize x_le_all (x / 2)
+    (by linarith)
   linarith`,
         },
         {
@@ -624,15 +648,16 @@ h : ∃ x, 1 < f x
           type: 'order',
           prompt: 'Put the proof in order.',
           given: `example (f : ℝ → ℝ)
-    (h : ¬∀ x, f x ≤ 0) :
+    (not_f_nonpos : ¬∀ x, f x ≤ 0) :
     ∃ x, f x + 1 > 1 := by`,
-          lines: ['  push Not at h', '  obtain ⟨x, hx⟩ := h', '  use x', '  linarith'],
-          distractors: ['  intro x', '  exact h'],
-          explain: 'A negated `∀` cannot be unpacked, so `push Not` first turns it into `h : ∃ x, 0 < f x`. Then the usual routine: unpack, reuse the witness, and let `linarith` turn `0 < f x` into `f x + 1 > 1`.',
-          lean: `example (f : ℝ → ℝ) (h : ¬∀ x, f x ≤ 0) :
+          lines: ['  push Not at not_f_nonpos', '  obtain ⟨x, fx_pos⟩ := not_f_nonpos', '  use x', '  linarith'],
+          distractors: ['  intro x', '  exact not_f_nonpos'],
+          explain: 'A negated `∀` cannot be unpacked, so `push Not` first turns it into `not_f_nonpos : ∃ x, 0 < f x`, a new statement under the same name. Then the usual routine: unpack, reuse the witness, and let `linarith` turn `fx_pos : 0 < f x` into `f x + 1 > 1`.',
+          lean: `example (f : ℝ → ℝ)
+    (not_f_nonpos : ¬∀ x, f x ≤ 0) :
     ∃ x, f x + 1 > 1 := by
-  push Not at h
-  obtain ⟨x, hx⟩ := h
+  push Not at not_f_nonpos
+  obtain ⟨x, fx_pos⟩ := not_f_nonpos
   use x
   linarith`,
         },
