@@ -5,16 +5,19 @@ order: 5
 ---
 I have adopted the ISO 3166-1 alpha-2 convention for country designation.
 ### 2026
+  * Mathematical models for mixtures, CIRM
+    30/11 - 04/12
+    Marseille, FR [more info](https://www.cirm-math.fr/Schedule/display.php?id_renc=3623)
   * You can find me any Monday of Michaelmas term teaching Applied Maths at [Oriel College](https://www.oriel.ox.ac.uk/)
     12/10 - 30/11
-    Oxford, UK [Perks of the commute](https://www.uzerbinati.eu/assets/images/commute.jpeg).
+    Oxford, UK Perks of the commute: [part 1](https://www.uzerbinati.eu/assets/images/commute.jpeg) and [part 2](https://www.uzerbinati.eu/assets/images/sunset.jpeg).
   * MathMAC Seminar, Charles University
     18/11
     Prague, CZ [slides](https://www.uzerbinati.eu/assets/talks/mathmac.pdf)
+<!--more-->
   * Simula Internal Talk, "Material robustness on thin domains"
     23/10
     Oslo, NO [slides](https://www.uzerbinati.eu/assets/talks/simula_thin.pdf)
-<!--more-->
   * I've defended my thesis, titled: "Kinetic modelling of ordered fluids", at University of Oxford !
     09/10
     Oxford, OX [slides](https://www.uzerbinati.eu/assets/talks/viva.pdf)
